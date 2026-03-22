@@ -1,0 +1,226 @@
+#root {
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at top left, rgba(59, 130, 246, 0.08), transparent 24%),
+    radial-gradient(circle at top right, rgba(34, 197, 94, 0.05), transparent 20%),
+    linear-gradient(180deg, #030712 0%, #06101d 100%);
+}
+
+/* ===== APP SHELL ===== */
+.app-shell {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 100vh;
+  overflow: hidden;
+  background: transparent;
+}
+
+/* keep sidebar locked and stable */
+.app-shell > .sidebar,
+.app-shell > .premium-sidebar {
+  flex-shrink: 0;
+  z-index: 20;
+}
+
+/* ===== MAIN AREA ===== */
+.main-area {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 100vh;
+  display: flex;
+  overflow: hidden;
+}
+
+.main-area-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 18% 0%, rgba(59, 130, 246, 0.07), transparent 24%),
+    radial-gradient(circle at 85% 12%, rgba(14, 165, 233, 0.05), transparent 22%);
+  z-index: 0;
+}
+
+.main-scroll-region {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ===== TOPBAR WRAPPER ===== */
+.topbar-shell {
+  flex-shrink: 0;
+  padding: 18px 22px 0;
+}
+
+/* ===== CONTENT ===== */
+.content-area {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 22px;
+}
+
+.content-inner {
+  width: 100%;
+  max-width: 1680px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* ===== PAGE HELPERS ===== */
+.page-section,
+.dashboard-page,
+.compare-page,
+.portfolio-page,
+.watchlist-page {
+  width: 100%;
+}
+
+.page-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.dashboard-page .page-title:first-of-type {
+  margin-bottom: 4px;
+}
+
+.dashboard-page .page-title + .page-subtitle {
+  margin-bottom: 20px;
+}
+
+/* ===== GRID STABILITY ===== */
+.dashboard-grid,
+.dashboard-insights-grid,
+.compare-grid-two,
+.premium-compare-grid,
+.compare-summary-grid,
+.premium-compare-summary-grid {
+  width: 100%;
+  align-items: start;
+}
+
+.section-card,
+.stock-summary-section,
+.recommendation-card,
+.premium-compare-card,
+.premium-compare-chart-card,
+.premium-fireboy-card,
+.premium-metrics-card {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* ===== SCROLLBAR ===== */
+.content-area::-webkit-scrollbar {
+  width: 8px;
+}
+
+.content-area::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.content-area::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.32);
+  border-radius: 999px;
+}
+
+.content-area::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.42);
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 1280px) {
+  .topbar-shell,
+  .content-area {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .content-inner {
+    gap: 18px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .app-shell {
+    align-items: stretch;
+  }
+
+  .topbar-shell {
+    padding-top: 16px;
+  }
+
+  .content-area {
+    padding: 18px;
+  }
+}
+
+@media (max-width: 768px) {
+  body {
+    overflow: auto;
+  }
+
+  .app-shell {
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .app-shell > .sidebar,
+  .app-shell > .premium-sidebar {
+    width: 100%;
+    min-width: 100%;
+    height: auto;
+    position: relative;
+    top: unset;
+  }
+
+  .main-area,
+  .main-scroll-region {
+    min-height: auto;
+  }
+
+  .topbar-shell {
+    padding: 14px 14px 0;
+  }
+
+  .content-area {
+    overflow: visible;
+    padding: 14px;
+  }
+
+  .content-inner {
+    gap: 16px;
+  }
+}
