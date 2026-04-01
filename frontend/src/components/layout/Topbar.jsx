@@ -38,18 +38,23 @@ function getCurrentTimeWithSeconds() {
 }
 
 function getInitials(name) {
-  if (!name) return "U";
+  if (!name || typeof name !== "string") return "U";
 
   const parts = name.trim().split(" ").filter(Boolean);
 
-  if (parts.length === 1) {
-    return parts[0][0].toUpperCase();
-  }
+  if (parts.length === 0) return "U";
+  if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase();
 
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-function Topbar({ selectedSymbol, setSelectedSymbol, onLogout }) {
+function Topbar({
+  selectedSymbol,
+  setSelectedSymbol,
+  onLogout,
+  onToggleProMode,
+  isProUser = false,
+}) {
   const [marketStatus, setMarketStatus] = useState(getIndianMarketStatus());
   const [showMenu, setShowMenu] = useState(false);
   const [time, setTime] = useState(getCurrentTimeWithSeconds());
@@ -64,8 +69,12 @@ function Topbar({ selectedSymbol, setSelectedSymbol, onLogout }) {
     storedUser = null;
   }
 
-  const userName = storedUser?.full_name || "User";
-  const userEmail = storedUser?.email || "";
+  const userName =
+    storedUser?.full_name ||
+    storedUser?.name ||
+    storedUser?.username ||
+    "User";
+
   const userInitials = getInitials(userName);
 
   useEffect(() => {
@@ -88,42 +97,29 @@ function Topbar({ selectedSymbol, setSelectedSymbol, onLogout }) {
     return () => window.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const handleLogout = () => {
-    setShowMenu(false);
-
-    if (typeof onLogout === "function") {
-      onLogout();
-      return;
-    }
-
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    window.location.reload();
-  };
-
   return (
-    <header className="topbar premium-topbar">
-      <div className="topbar-left">
-        <div className={`premium-market-status ${marketStatus}`}>
-          <span className="status-dot" />
-          <div className="market-status-copy">
-            <span className="status-label">Indian Market</span>
-            <span className="status-text">
+    <header className="topbar premium-topbar firepulse-topbar ultra-topbar">
+      <div className="topbar-left ultra-topbar-left">
+        <div className={`market-pill ultra-market-pill ${marketStatus}`}>
+          <span className="pulse-dot" />
+          <div className="ultra-market-copy">
+            <span className="ultra-market-label">Market</span>
+            <span className="ultra-market-value">
               {marketStatus === "live" ? "Live Now" : "Closed"}
             </span>
           </div>
         </div>
       </div>
 
-      <div className="topbar-center">
-        <div className="premium-symbol-badge">
-          <span className="symbol-badge-label">Tracking</span>
-          <span className="symbol-badge-value">{selectedSymbol}</span>
+      <div className="topbar-center ultra-topbar-center">
+        <div className="symbol-badge ultra-symbol-badge">
+          <span>Tracking</span>
+          <strong>{selectedSymbol}</strong>
         </div>
       </div>
 
-      <div className="topbar-right premium-topbar-right" ref={menuRef}>
-        <div className="premium-search-shell">
+      <div className="topbar-right ultra-topbar-right" ref={menuRef}>
+        <div className="search-box ultra-search-box">
           <TickerSearch
             selectedSymbol={selectedSymbol}
             setSelectedSymbol={setSelectedSymbol}
@@ -131,68 +127,35 @@ function Topbar({ selectedSymbol, setSelectedSymbol, onLogout }) {
         </div>
 
         <button
+          className={`pro-toggle ultra-pro-toggle ${isProUser ? "active" : ""}`}
+          onClick={onToggleProMode}
           type="button"
-          onClick={() => setShowMenu((prev) => !prev)}
-          className="premium-user-trigger"
-          aria-label="Open profile menu"
-          aria-expanded={showMenu}
         >
-          <div className="premium-clock-pill">
-            <span className="user-clock-icon">◷</span>
-            <span>{time}</span>
-          </div>
+          <span className="ultra-pro-label">Mode</span>
+          <strong>{isProUser ? "PRO" : "FREE"}</strong>
+        </button>
 
-          <div className="premium-user-avatar">{userInitials}</div>
+        <div className="clock-pill ultra-clock-pill">{time}</div>
 
-          <div className="user-profile-text">
-            <span className="user-profile-name">{userName}</span>
-            <span className="user-profile-email">{userEmail}</span>
-          </div>
-
-          <span
-            className={`user-chevron ${showMenu ? "open" : ""}`}
-            aria-hidden="true"
-          >
-            <svg viewBox="0 0 20 20" fill="none">
-              <path
-                d="M6 8l4 4 4-4"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </span>
+        <button
+          className="user-avatar ultra-user-avatar"
+          onClick={() => setShowMenu((p) => !p)}
+          type="button"
+          aria-expanded={showMenu}
+          aria-label="Open profile menu"
+        >
+          {userInitials}
         </button>
 
         {showMenu && (
-          <div className="premium-user-dropdown">
-            <div className="premium-user-dropdown-head">
-              <span className="premium-user-dropdown-kicker">Signed in as</span>
-              <strong>{userName}</strong>
-              {userEmail ? <span>{userEmail}</span> : null}
-            </div>
-
-            <div className="user-dropdown-divider" />
-
-            <button type="button" className="user-dropdown-item">
-              Profile
+          <div className="user-dropdown ultra-user-dropdown">
+            <button type="button" onClick={onToggleProMode}>
+              Switch Mode
             </button>
-            <button type="button" className="user-dropdown-item">
-              Theme
-            </button>
-            <button type="button" className="user-dropdown-item">
-              Settings
-            </button>
-
-            <div className="user-dropdown-divider" />
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="user-dropdown-item logout"
-            >
-              Log out
+            <button type="button">Profile</button>
+            <button type="button">Theme</button>
+            <button type="button" onClick={onLogout}>
+              Logout
             </button>
           </div>
         )}

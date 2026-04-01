@@ -1,59 +1,57 @@
 import logo from "../../assets/logo.png";
+import { Flame } from "lucide-react";
 
-function Sidebar({ activePage, setActivePage }) {
+function Sidebar({ activePage, setActivePage, isProUser = false }) {
   const navItems = [
-    {
-      key: "dashboard",
-      label: "Dashboard",
-      icon: "◫",
-      badge: "Core",
-    },
-    {
-      key: "portfolio",
-      label: "Portfolio",
-      icon: "◎",
-      badge: "Live",
-    },
+    { key: "dashboard", label: "Dashboard", icon: "◫", badge: "Core" },
+    { key: "portfolio", label: "Portfolio", icon: "◎", badge: "Live" },
     {
       key: "compare",
       label: "Compare",
       icon: "⇄",
-      badge: "Pro",
+      badge: isProUser ? "Pro Active" : "Pro Demo",
     },
-    {
-      key: "watchlist",
-      label: "Watchlist",
-      icon: "★",
-      badge: "Track",
-    },
+    { key: "watchlist", label: "Watchlist", icon: "★", badge: "Track" },
   ];
 
   const handleNavigate = (pageKey) => {
     if (!pageKey || pageKey === activePage) return;
-    setActivePage(pageKey);
+    setActivePage?.(pageKey);
   };
 
   return (
-    <aside className="sidebar premium-sidebar">
-      <div className="sidebar-brand-card">
-        <div className="sidebar-brand">
-          <div className="brand-logo">
+    <aside className="sidebar premium-sidebar firepulse-sidebar ultra-sidebar">
+      <div className="sidebar-brand-card firepulse-brand ultra-sidebar-brand">
+        <div className="sidebar-brand ultra-sidebar-brand-row">
+          <div className="brand-logo firepulse-logo ultra-brand-logo">
             <img src={logo} alt="FinPulse Nexus" />
           </div>
 
-          <div className="brand-text">
-            <h1>FinPulse</h1>
-            <span>Nexus</span>
+          <div className="brand-text ultra-brand-text">
+            <h1>
+              <span className="gradient-text">FinPulse</span>
+              <br />
+              NEXUS
+            </h1>
+            <p className="ultra-brand-tagline">Market intelligence terminal</p>
           </div>
         </div>
 
-        <div className="sidebar-brand-panel">
-          <span className="sidebar-brand-panel-label">AI Engine</span>
-          <strong className="sidebar-brand-panel-value">FirePulse</strong>
+        <div className="sidebar-brand-panel firepulse-ai-panel ultra-ai-panel">
+          <span className="panel-label">AI Engine</span>
+
+          <strong className="panel-value">
+            <Flame size={18} />
+            FirePulse
+          </strong>
+
+          <span className="ultra-ai-subtext">
+            Real-time signals, AI conviction, and research-grade insights
+          </span>
         </div>
       </div>
 
-      <nav className="premium-sidebar-nav" aria-label="Primary">
+      <nav className="premium-sidebar-nav ultra-sidebar-nav">
         <div className="sidebar-nav-section-label">Workspace</div>
 
         {navItems.map((item) => {
@@ -62,8 +60,9 @@ function Sidebar({ activePage, setActivePage }) {
           return (
             <button
               key={item.key}
-              type="button"
-              className={`premium-nav-btn ${isActive ? "active" : ""}`}
+              className={`premium-nav-btn firepulse-nav-btn ultra-nav-btn ${
+                isActive ? "active" : ""
+              }`}
               onClick={() => handleNavigate(item.key)}
               aria-current={isActive ? "page" : undefined}
             >
@@ -74,21 +73,21 @@ function Sidebar({ activePage, setActivePage }) {
                 <span className="nav-btn-subtext">{item.badge}</span>
               </span>
 
-              {isActive ? (
-                <span className="nav-btn-active-indicator" />
-              ) : (
-                <span className="nav-btn-arrow">›</span>
-              )}
+              <span className="ultra-nav-arrow">›</span>
+              <span className="nav-hover-glow" />
             </button>
           );
         })}
       </nav>
 
-      <div className="sidebar-footer-card">
-        <div className="sidebar-footer-label">FirePulse Insight</div>
-        <p className="sidebar-footer-text">
-          Signal-ready workspace for tracking, comparing, and evaluating equity
-          opportunities with a premium fintech interface.
+      <div className="sidebar-footer-card firepulse-footer ultra-sidebar-footer">
+        <div className="sidebar-footer-label">
+          {isProUser ? "Pro Mode Enabled" : "Free Mode"}
+        </div>
+        <p>
+          {isProUser
+            ? "All premium intelligence flows are unlocked across the workspace."
+            : "Upgrade to unlock FirePulse intelligence, forecasts, and advanced comparison layers."}
         </p>
       </div>
     </aside>

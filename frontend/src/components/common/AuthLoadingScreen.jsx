@@ -1,24 +1,44 @@
-function AuthLoadingScreen({ message = "Entering FinPulse Nexus..." }) {
-  return (
-    <div className="auth-loading-screen">
-      <div className="auth-loading-card">
-        <div className="auth-loading-orb-shell">
-          <div className="auth-loading-ring auth-loading-ring-base" />
-          <div className="auth-loading-ring auth-loading-ring-spin" />
-          <div className="auth-loading-ring auth-loading-ring-inner" />
+import { useEffect, useState } from "react";
 
-          <div className="auth-loading-core">
-            <span className="auth-loading-core-mark">◉</span>
-          </div>
+const messages = [
+  "Connecting market signals...",
+  "Syncing portfolio engine...",
+  "Preparing AI insights...",
+  "Booting FirePulse...",
+];
+
+function AuthLoadingScreen({ message }) {
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setIndex((prev) => (prev + 1) % messages.length);
+    }, 1800);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div className="firepulse-loader">
+      <div className="firepulse-loader-bg" />
+
+      <div className="firepulse-loader-center">
+        <div className="firepulse-orb">
+          <div className="firepulse-ring blue" />
+          <div className="firepulse-ring orange" />
+          <div className="firepulse-core">🔥</div>
         </div>
 
-        <h2 className="auth-loading-title">FinPulse Nexus</h2>
-        <p className="auth-loading-message">{message}</p>
+        <h2 className="firepulse-loader-title">
+          {message || "Entering FirePulse"}
+        </h2>
 
-        <div className="auth-loading-dots">
-          <span />
-          <span />
-          <span />
+        <p className="firepulse-loader-sub">
+          {messages[index]}
+        </p>
+
+        <div className="firepulse-loader-bar">
+          <div className="firepulse-loader-progress" />
         </div>
       </div>
     </div>

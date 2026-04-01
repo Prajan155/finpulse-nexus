@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import {
   LineChart,
   Line,
@@ -176,7 +176,7 @@ function ForecastChart({ symbol }) {
 
   const tone = getForecastTone(meta?.last_close, meta?.forecast_close);
 
-  if (loading) {
+  if (loading && !chartData.length) {
     return <LoadingSpinner text="Loading forecast chart..." />;
   }
 
@@ -299,8 +299,7 @@ function ForecastChart({ symbol }) {
               dataKey="forecast"
               stroke="none"
               fill="url(#forecastAreaFade)"
-              isAnimationActive
-              animationDuration={900}
+              isAnimationActive={false}
             />
 
             <Line
@@ -311,9 +310,7 @@ function ForecastChart({ symbol }) {
               dot={false}
               connectNulls={false}
               activeDot={{ r: 4 }}
-              isAnimationActive
-              animationDuration={850}
-              animationEasing="ease-out"
+              isAnimationActive={false}
             />
 
             <Line
@@ -367,4 +364,4 @@ function ForecastChart({ symbol }) {
   );
 }
 
-export default ForecastChart;
+export default memo(ForecastChart);

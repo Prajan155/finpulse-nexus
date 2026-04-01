@@ -2,9 +2,14 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 
 async function apiRequest(endpoint, options = {}) {
   const token = localStorage.getItem("token");
+  const isDemoSession =
+    localStorage.getItem("finpulse_demo_session") === "true";
+  const url = `${API_BASE_URL}${endpoint}`;
 
   try {
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    console.log("API REQUEST URL:", url);
+
+    const response = await fetch(url, {
       headers: {
         "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -12,8 +17,17 @@ async function apiRequest(endpoint, options = {}) {
       ...options,
     });
 
+    const data = await response.json().catch(() => null);
+
+    console.log("API RESPONSE STATUS:", response.status, endpoint);
+    console.log("API RESPONSE DATA:", endpoint, data);
+
     if (response.status === 401) {
-      // logout on invalid token
+      if (isDemoSession) {
+        console.warn("401 ignored in demo mode:", endpoint);
+        return null;
+      }
+
       localStorage.removeItem("token");
       localStorage.removeItem("user");
 
@@ -22,13 +36,11 @@ async function apiRequest(endpoint, options = {}) {
       throw new Error("Session expired. Please login again.");
     }
 
-    const data = await response.json().catch(() => null);
-
     if (!response.ok) {
       throw new Error(
         data?.detail ||
-        data?.message ||
-        `API Error: ${response.status}`
+          data?.message ||
+          `API Error: ${response.status}`
       );
     }
 
@@ -37,6 +49,25 @@ async function apiRequest(endpoint, options = {}) {
     console.error("API ERROR:", endpoint, error);
     throw error;
   }
+}
+
+export async function askFirePulse(
+  question,
+  symbol = null,
+  compareSymbols = null,
+  portfolio = null,
+  watchlist = null
+) {
+  return apiRequest("/api/firepulse/chat", {
+    method: "POST",
+    body: JSON.stringify({
+      question,
+      symbol,
+      compare_symbols: compareSymbols,
+      portfolio,
+      watchlist,
+    }),
+  });
 }
 
 export default apiRequest;

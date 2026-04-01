@@ -4,6 +4,8 @@ import LoadingSpinner from "../common/LoadingSpinner";
 import ErrorMessage from "../common/ErrorMessage";
 import { formatCurrency } from "../../utils/currency";
 
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+
 function formatMarketCap(value) {
   const num = Number(value);
   if (Number.isNaN(num) || num <= 0) return "N/A";
@@ -107,24 +109,46 @@ function StockOverview({ symbol }) {
   const [showDetailedSummary, setShowDetailedSummary] = useState(false);
 
   useEffect(() => {
-    if (!symbol) return;
+    if (!symbol) {
+      setData(null);
+      setError("");
+      return;
+    }
+
+    let isMounted = true;
+    const controller = new AbortController();
 
     const fetchOverview = async () => {
       try {
         setLoading(true);
         setError("");
+
         const response = await axios.get(
-          `http://127.0.0.1:8000/api/stocks/${symbol}/overview`
+          `${BASE_URL}/api/stocks/${encodeURIComponent(symbol)}/overview`,
+          { signal: controller.signal }
         );
-        setData(response.data);
-      } catch {
-        setError("Failed to load stock overview.");
+
+        if (isMounted) {
+          setData(response.data);
+        }
+      } catch (err) {
+        if (axios.isCancel?.(err) || err?.name === "CanceledError") return;
+        if (isMounted) {
+          setError("Failed to load stock overview.");
+        }
       } finally {
-        setLoading(false);
+        if (isMounted) {
+          setLoading(false);
+        }
       }
     };
 
     fetchOverview();
+
+    return () => {
+      isMounted = false;
+      controller.abort();
+    };
   }, [symbol]);
 
   const derived = useMemo(() => {
@@ -209,10 +233,7 @@ function StockOverview({ symbol }) {
           <div className="overview-hero-stat">
             <span>Price</span>
             <strong>
-              {formatCurrency(
-                data.price ?? quote.price,
-                data.currency ?? quote.currency
-              )}
+              {formatCurrency(quote.price, data.currency ?? quote.currency)}
             </strong>
           </div>
         </div>
@@ -270,11 +291,10 @@ function StockOverview({ symbol }) {
         </div>
 
         <div className={`firepulse-insight-card ${firePulse.tone}`}>
-          <div className="firepulse-orb-shell">
-            <div className="firepulse-orb-core">
-              <span className="firepulse-glyph">◉</span>
+          <div className="firepulse-orb-shell firepulse-orb-business">
+            <div className="firepulse-orb-gradient">
+              <div className="firepulse-flame">🔥</div>
             </div>
-            <div className="firepulse-pulse-ring" />
           </div>
 
           <div className="firepulse-content">

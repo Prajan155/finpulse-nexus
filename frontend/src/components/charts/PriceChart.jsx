@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import {
   LineChart,
   Line,
@@ -136,7 +136,7 @@ function PriceChart({ selectedSymbol }) {
         </div>
       )}
 
-      {loading && <LoadingSpinner text="Loading price history..." />}
+      {loading && chartData.length === 0 && (<LoadingSpinner text="Loading price history..." />)}
       {error && <ErrorMessage message={error} />}
 
       {!loading && !error && chartData.length > 0 && (
@@ -198,8 +198,7 @@ function PriceChart({ selectedSymbol }) {
                 dataKey="close"
                 stroke="none"
                 fill={`url(#${fillId})`}
-                isAnimationActive
-                animationDuration={900}
+                isAnimationActive={false}
               />
 
               <Line
@@ -215,9 +214,7 @@ function PriceChart({ selectedSymbol }) {
                   fill: "#0b1220",
                 }}
                 filter={`url(#${lineGlowId})`}
-                isAnimationActive
-                animationDuration={1000}
-                animationEasing="ease-out"
+                isAnimationActive={false}
               />
             </LineChart>
           </ResponsiveContainer>
@@ -231,4 +228,4 @@ function PriceChart({ selectedSymbol }) {
   );
 }
 
-export default PriceChart;
+export default memo(PriceChart);

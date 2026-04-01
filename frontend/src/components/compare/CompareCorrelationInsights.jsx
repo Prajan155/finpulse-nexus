@@ -56,26 +56,44 @@ function getAverageCorrelation(symbols = [], matrix = []) {
 }
 
 function getDiversificationLabel(avgCorrelation) {
-  if (avgCorrelation >= 0.7) {
+  const absCorr = Math.abs(avgCorrelation);
+
+  if (absCorr >= 0.8) {
     return {
-      label: "Low diversification",
+      label: "Poor diversification",
       tone: "negative",
-      text: "These stocks move very similarly, so diversification benefit is limited.",
+      text: "These stocks are highly correlated. Portfolio risk is concentrated and diversification is weak.",
     };
   }
 
-  if (avgCorrelation >= 0.35) {
+  if (absCorr >= 0.6) {
+    return {
+      label: "Weak diversification",
+      tone: "cautious",
+      text: "These stocks move together quite often, limiting diversification benefits.",
+    };
+  }
+
+  if (absCorr >= 0.4) {
     return {
       label: "Moderate diversification",
       tone: "neutral",
-      text: "There is some overlap in movement, but the basket still offers partial diversification.",
+      text: "Some diversification exists, but correlation is still significant.",
+    };
+  }
+
+  if (absCorr >= 0.2) {
+    return {
+      label: "Good diversification",
+      tone: "positive",
+      text: "These stocks show reasonable independence, supporting diversification.",
     };
   }
 
   return {
-    label: "Strong diversification",
+    label: "Excellent diversification",
     tone: "positive",
-    text: "These stocks are relatively less synchronized, which improves diversification quality.",
+    text: "Very low correlation detected. Strong diversification benefit in this basket.",
   };
 }
 
@@ -101,7 +119,7 @@ function CompareCorrelationInsight({
       <div className="compare-correlation-header">
         <div>
           <div className="section-kicker">Correlation Insight</div>
-          <h3>How closely these stocks move together</h3>
+          <h3>Correlation Intelligence Engine</h3>
           <p>
             Correlation helps you understand overlap in price movement across the
             selected basket.
@@ -114,7 +132,7 @@ function CompareCorrelationInsight({
       </div>
 
       <div className="compare-correlation-verdict">
-        <h4>FirePulse Correlation Verdict</h4>
+        <h4>⚡ Correlation Verdict</h4>
         <p>{diversification.text}</p>
       </div>
 
@@ -156,12 +174,7 @@ function CompareCorrelationInsight({
         </div>
 
         <div className="firepulse-mini-insight">
-          <strong>FirePulse Insight:</strong>{" "}
-          {avgCorrelation > 0.7
-            ? "These stocks behave similarly. Diversification is weak."
-            : avgCorrelation < 0.35
-            ? "Good diversification mix detected."
-            : "Moderate diversification present."}
+          <strong>🔥 FirePulse Insight:</strong>{diversification.text}
         </div>
       </div>
     </section>

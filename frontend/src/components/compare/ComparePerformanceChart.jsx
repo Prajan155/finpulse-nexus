@@ -19,45 +19,69 @@ const LINE_CONFIGS = [
   { stroke: "#ef4444" },
 ];
 
-const RANGE_OPTIONS = ["1M", "3M", "6M", "1Y"];
+const RANGE_OPTIONS = [
+  { value: "1mo", label: "1M" },
+  { value: "3mo", label: "3M" },
+  { value: "6mo", label: "6M" },
+  { value: "1y", label: "1Y" },
+  { value: "2y", label: "2Y" },
+  { value: "5y", label: "5Y" },
+];
 
-function buildActualChartRows(history = [], symbols = []) {
-  return history.map((item) => {
-    const row = { date: item.date?.slice(0, 10) || "" };
-
-    symbols.forEach((symbol) => {
-      row[symbol] = item.values?.[symbol] ?? null;
-    });
-
-    return row;
-  });
-}
-
-function buildNormalizedChartRows(history = [], symbols = []) {
-  if (!history.length) return [];
-
-  const basePrices = {};
+function normalizeHistory(history = [], symbols = []) {
+  const byDate = new Map();
 
   history.forEach((item) => {
+    const date = String(item?.date || "").slice(0, 10);
+    if (!date) return;
+
+    if (!byDate.has(date)) {
+      const baseRow = { date };
+      symbols.forEach((symbol) => {
+        baseRow[symbol] = null;
+      });
+      byDate.set(date, baseRow);
+    }
+
+    const row = byDate.get(date);
     symbols.forEach((symbol) => {
-      const value = item.values?.[symbol];
-      if (value != null && basePrices[symbol] == null) {
-        basePrices[symbol] = value;
+      const rawValue = item?.values?.[symbol];
+      const num = Number(rawValue);
+
+      if (rawValue != null && Number.isFinite(num)) {
+        row[symbol] = num;
       }
     });
   });
 
-  return history.map((item) => {
-    const row = { date: item.date?.slice(0, 10) || "" };
+  return Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function buildActualChartRows(history = [], symbols = []) {
+  return normalizeHistory(history, symbols);
+}
+
+function buildNormalizedChartRows(history = [], symbols = []) {
+  const rows = normalizeHistory(history, symbols);
+  if (!rows.length) return [];
+
+  const basePrices = {};
+  symbols.forEach((symbol) => {
+    const firstRow = rows.find((row) => row[symbol] != null);
+    basePrices[symbol] = firstRow?.[symbol] ?? null;
+  });
+
+  return rows.map((row) => {
+    const normalizedRow = { date: row.date };
 
     symbols.forEach((symbol) => {
-      const value = item.values?.[symbol];
+      const value = row[symbol];
       const base = basePrices[symbol];
-
-      row[symbol] = value != null && base ? (value / base) * 100 : null;
+      normalizedRow[symbol] =
+        value != null && base != null && base !== 0 ? (value / base) * 100 : null;
     });
 
-    return row;
+    return normalizedRow;
   });
 }
 
@@ -68,9 +92,7 @@ function buildPerformanceMap(normalizedData = [], symbols = []) {
 
   symbols.forEach((symbol) => {
     const firstPoint = normalizedData.find((row) => row[symbol] != null);
-    const lastPoint = [...normalizedData]
-      .reverse()
-      .find((row) => row[symbol] != null);
+    const lastPoint = [...normalizedData].reverse().find((row) => row[symbol] != null);
 
     if (!firstPoint || !lastPoint) {
       performance[symbol] = 0;
@@ -80,9 +102,10 @@ function buildPerformanceMap(normalizedData = [], symbols = []) {
     const firstValue = firstPoint[symbol];
     const lastValue = lastPoint[symbol];
 
-    performance[symbol] = firstValue
-      ? ((lastValue - firstValue) / firstValue) * 100
-      : 0;
+    performance[symbol] =
+      firstValue != null && firstValue !== 0
+        ? ((lastValue - firstValue) / firstValue) * 100
+        : 0;
   });
 
   return performance;
@@ -95,17 +118,11 @@ function getBestAndWorstSymbols(performanceMap = {}, symbols = []) {
   let worstSymbol = symbols[0];
 
   symbols.forEach((symbol) => {
-    if (
-      (performanceMap[symbol] ?? -Infinity) >
-      (performanceMap[bestSymbol] ?? -Infinity)
-    ) {
+    if ((performanceMap[symbol] ?? -Infinity) > (performanceMap[bestSymbol] ?? -Infinity)) {
       bestSymbol = symbol;
     }
 
-    if (
-      (performanceMap[symbol] ?? Infinity) <
-      (performanceMap[worstSymbol] ?? Infinity)
-    ) {
+    if ((performanceMap[symbol] ?? Infinity) < (performanceMap[worstSymbol] ?? Infinity)) {
       worstSymbol = symbol;
     }
   });
@@ -143,11 +160,7 @@ function formatCurrency(value, currency = "USD") {
   }
 }
 
-function getSymbolCurrency(
-  symbol,
-  currencyBySymbol = {},
-  fallbackCurrency = "USD"
-) {
+function getSymbolCurrency(symbol, currencyBySymbol = {}, fallbackCurrency = "USD") {
   return currencyBySymbol?.[symbol] || fallbackCurrency;
 }
 
@@ -157,8 +170,8 @@ function formatMixedCurrencyAxis(value) {
 }
 
 function getActualSeries(history = [], symbol) {
-  return history
-    .map((item) => item.values?.[symbol])
+  return normalizeHistory(history, [symbol])
+    .map((item) => item?.[symbol])
     .filter((value) => value != null && Number.isFinite(Number(value)))
     .map(Number);
 }
@@ -170,7 +183,7 @@ function getDailyReturns(series = []) {
     const prev = series[i - 1];
     const curr = series[i];
 
-    if (prev && curr != null) {
+    if (prev != null && prev !== 0 && curr != null) {
       returns.push((curr - prev) / prev);
     }
   }
@@ -220,11 +233,7 @@ function buildSymbolAnalytics(history = [], symbols = [], performanceMap = {}) {
     const totalReturn = performanceMap[symbol] ?? 0;
     const points = series.length;
 
-    const safetyScore = clamp(
-      100 - volatility * 8 + maxDrawdown * 1.2,
-      0,
-      100
-    );
+    const safetyScore = clamp(100 - volatility * 8 + maxDrawdown * 1.2, 0, 100);
 
     analytics[symbol] = {
       symbol,
@@ -264,9 +273,7 @@ function buildConfidenceSummary(symbols = [], analytics = {}) {
   const avgPoints =
     pointsList.reduce((sum, value) => sum + value, 0) / (pointsList.length || 1);
 
-  const volatilityList = symbols.map(
-    (symbol) => analytics[symbol]?.volatility ?? 0
-  );
+  const volatilityList = symbols.map((symbol) => analytics[symbol]?.volatility ?? 0);
   const avgVolatility =
     volatilityList.reduce((sum, value) => sum + value, 0) /
     (volatilityList.length || 1);
@@ -331,9 +338,7 @@ function buildInsightSummary(symbols = [], analytics = {}) {
   const cautionPick = riskiest;
 
   if (winnerReturn > 0) {
-    headline = `${winner} led the group with ${formatReturn(
-      winnerReturn
-    )} over the selected period.`;
+    headline = `${winner} led the group with ${formatReturn(winnerReturn)} over the selected period.`;
 
     if (winner === safest) {
       recommendation = `${winner} combined leadership with stability, making it the most balanced name in this comparison.`;
@@ -387,35 +392,173 @@ function buildInsightSummary(symbols = [], analytics = {}) {
   };
 }
 
+function getToneStyles(tone) {
+  if (tone === "positive") {
+    return {
+      badgeColor: "#7dd3fc",
+      badgeBg:
+        "linear-gradient(135deg, rgba(59,130,246,0.18), rgba(14,165,233,0.14))",
+      badgeBorder: "1px solid rgba(125,211,252,0.18)",
+      valueColor: "#e0f2fe",
+      glow: "0 14px 30px rgba(37,99,235,0.12)",
+    };
+  }
+
+  if (tone === "negative") {
+    return {
+      badgeColor: "#fdba74",
+      badgeBg:
+        "linear-gradient(135deg, rgba(249,115,22,0.18), rgba(251,146,60,0.10))",
+      badgeBorder: "1px solid rgba(251,146,60,0.18)",
+      valueColor: "#ffedd5",
+      glow: "0 14px 30px rgba(249,115,22,0.12)",
+    };
+  }
+
+  return {
+    badgeColor: "#c4b5fd",
+    badgeBg:
+      "linear-gradient(135deg, rgba(99,102,241,0.18), rgba(59,130,246,0.10))",
+    badgeBorder: "1px solid rgba(165,180,252,0.18)",
+    valueColor: "#eef2ff",
+    glow: "0 14px 30px rgba(99,102,241,0.10)",
+  };
+}
+
 function CompareDecisionSummary({ insight, confidence }) {
   if (!insight || !confidence) return null;
 
+  const confidenceStyles = getToneStyles(confidence.tone);
+
+  const summaryCards = [
+    {
+      label: "Best for growth",
+      value: insight.growthPick,
+      tone: "positive",
+      description: "",
+    },
+    {
+      label: "Best for stability",
+      value: insight.stabilityPick,
+      tone: "neutral",
+      description: "",
+    },
+    {
+      label: "Watch out",
+      value: insight.cautionPick,
+      tone: "negative",
+      description: "",
+    },
+    {
+      label: "Confidence",
+      value: confidence.label,
+      tone: confidence.tone,
+      description: confidence.description,
+      customStyles: confidenceStyles,
+    },
+  ];
+
   return (
-    <div className="compare-decision-summary">
-      <div className="compare-decision-card">
-        <div className="compare-decision-label">Best for growth</div>
-        <div className="compare-decision-value positive">{insight.growthPick}</div>
-      </div>
+    <div
+      className="compare-decision-summary"
+      style={{
+        display: "grid",
+        gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+        gap: "14px",
+        marginTop: "18px",
+      }}
+    >
+      {summaryCards.map((card) => {
+        const styles = card.customStyles || getToneStyles(card.tone);
 
-      <div className="compare-decision-card">
-        <div className="compare-decision-label">Best for stability</div>
-        <div className="compare-decision-value neutral">
-          {insight.stabilityPick}
-        </div>
-      </div>
+        return (
+          <div
+            key={card.label}
+            className="compare-decision-card"
+            style={{
+              position: "relative",
+              overflow: "hidden",
+              minHeight: card.description ? "132px" : "108px",
+              padding: "16px 16px 14px",
+              borderRadius: "18px",
+              background:
+                "linear-gradient(180deg, rgba(12,28,58,0.96), rgba(9,20,44,0.98))",
+              border: "1px solid rgba(96,165,250,0.10)",
+              boxShadow:
+                "0 14px 28px rgba(2,6,23,0.22), inset 0 1px 0 rgba(255,255,255,0.04)",
+            }}
+          >
+            <div
+              style={{
+                position: "absolute",
+                top: "-24px",
+                right: "-10px",
+                width: "88px",
+                height: "88px",
+                borderRadius: "50%",
+                background:
+                  card.tone === "negative"
+                    ? "radial-gradient(circle, rgba(249,115,22,0.16), transparent 68%)"
+                    : "radial-gradient(circle, rgba(59,130,246,0.16), transparent 68%)",
+                filter: "blur(10px)",
+                pointerEvents: "none",
+              }}
+            />
 
-      <div className="compare-decision-card">
-        <div className="compare-decision-label">Watch out</div>
-        <div className="compare-decision-value negative">{insight.cautionPick}</div>
-      </div>
+            <div
+              className="compare-decision-label"
+              style={{
+                position: "relative",
+                zIndex: 1,
+                fontSize: "0.98rem",
+                fontWeight: 700,
+                color: "#f8fafc",
+                marginBottom: "10px",
+              }}
+            >
+              {card.label}
+            </div>
 
-      <div className="compare-decision-card">
-        <div className="compare-decision-label">Confidence</div>
-        <div className={`compare-decision-value ${confidence.tone}`}>
-          {confidence.label}
-        </div>
-        <p>{confidence.description}</p>
-      </div>
+            <div
+              className={`compare-decision-value ${card.tone}`}
+              style={{
+                position: "relative",
+                zIndex: 1,
+                display: "inline-flex",
+                alignItems: "center",
+                maxWidth: "100%",
+                padding: "7px 12px",
+                borderRadius: "999px",
+                color: styles.badgeColor,
+                background: styles.badgeBg,
+                border: styles.badgeBorder,
+                boxShadow: styles.glow,
+                fontWeight: 800,
+                fontSize: "1rem",
+                marginBottom: card.description ? "12px" : "0",
+                wordBreak: "break-word",
+              }}
+            >
+              {card.value}
+            </div>
+
+            {card.description ? (
+              <p
+                style={{
+                  position: "relative",
+                  zIndex: 1,
+                  margin: 0,
+                  color: "rgba(226,232,240,0.92)",
+                  lineHeight: 1.7,
+                  fontSize: "0.97rem",
+                }}
+              >
+                {card.description}
+              </p>
+            ) : null}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -424,26 +567,222 @@ function CompareInsightLayer({ insight, confidence }) {
   if (!insight) return null;
 
   return (
-    <div className="compare-ai-insight-panel">
-      <div className="compare-ai-insight-header">
-        <div className="compare-ai-badge">FirePulse AI Insight</div>
-        <div className="compare-ai-headline">{insight.headline}</div>
-        <p>{insight.recommendation}</p>
+    <div
+      className="compare-ai-insight-panel"
+      style={{
+        position: "relative",
+        overflow: "hidden",
+        marginTop: "18px",
+        marginBottom: "18px",
+        padding: "20px",
+        borderRadius: "24px",
+        background:
+          "radial-gradient(circle at top left, rgba(249,115,22,0.14), transparent 22%), radial-gradient(circle at top right, rgba(59,130,246,0.18), transparent 26%), linear-gradient(135deg, rgba(7,22,51,0.98), rgba(8,25,57,0.98) 45%, rgba(7,19,43,0.98))",
+        border: "1px solid rgba(96,165,250,0.14)",
+        boxShadow:
+          "0 20px 40px rgba(2, 6, 23, 0.30), inset 0 1px 0 rgba(255,255,255,0.04)",
+      }}
+    >
+      <div
+        style={{
+          position: "absolute",
+          top: "-36px",
+          left: "-18px",
+          width: "140px",
+          height: "140px",
+          background:
+            "radial-gradient(circle, rgba(249,115,22,0.18), transparent 64%)",
+          filter: "blur(14px)",
+          pointerEvents: "none",
+        }}
+      />
+      <div
+        style={{
+          position: "absolute",
+          top: "-40px",
+          right: "-24px",
+          width: "180px",
+          height: "180px",
+          background:
+            "radial-gradient(circle, rgba(59,130,246,0.20), transparent 66%)",
+          filter: "blur(16px)",
+          pointerEvents: "none",
+        }}
+      />
+
+      <div
+        className="compare-ai-insight-header"
+        style={{
+          position: "relative",
+          zIndex: 1,
+          marginBottom: "16px",
+        }}
+      >
+        <div
+          className="compare-ai-badge"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "8px",
+            padding: "8px 14px",
+            borderRadius: "999px",
+            background:
+              "linear-gradient(135deg, rgba(30,64,175,0.38), rgba(249,115,22,0.18))",
+            color: "#dbeafe",
+            border: "1px solid rgba(96,165,250,0.16)",
+            fontWeight: 800,
+            fontSize: "0.9rem",
+            marginBottom: "12px",
+          }}
+        >
+          FirePulse AI Insight
+        </div>
+
+        <div
+          className="compare-ai-headline"
+          style={{
+            fontSize: "1.42rem",
+            fontWeight: 800,
+            lineHeight: 1.25,
+            color: "#f8fbff",
+            marginBottom: "8px",
+          }}
+        >
+          {insight.headline}
+        </div>
+
+        <p
+          style={{
+            margin: 0,
+            color: "rgba(226,232,240,0.94)",
+            lineHeight: 1.75,
+            fontSize: "1rem",
+            maxWidth: "900px",
+          }}
+        >
+          {insight.recommendation}
+        </p>
       </div>
 
-      <div className="compare-ai-insight-grid">
-        {insight.cards.map((card) => (
-          <div key={card.label} className="compare-ai-insight-card">
-            <div className="compare-ai-insight-label">{card.label}</div>
-            <div className="compare-ai-insight-main compare-ai-insight-main-stacked">
-              <span className="compare-ai-insight-symbol">{card.symbol}</span>
-              <strong className={`compare-ai-insight-value ${card.tone}`}>
-                {card.value}
-              </strong>
+      <div
+        className="compare-ai-insight-grid"
+        style={{
+          position: "relative",
+          zIndex: 1,
+          display: "grid",
+          gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+          gap: "14px",
+        }}
+      >
+        {insight.cards.map((card) => {
+          const styles = getToneStyles(card.tone);
+
+          return (
+            <div
+              key={card.label}
+              className="compare-ai-insight-card"
+              style={{
+                position: "relative",
+                overflow: "hidden",
+                padding: "16px",
+                borderRadius: "18px",
+                background:
+                  "linear-gradient(180deg, rgba(14,31,66,0.92), rgba(10,23,49,0.98))",
+                border: "1px solid rgba(96,165,250,0.10)",
+                boxShadow:
+                  "0 14px 30px rgba(2,6,23,0.22), inset 0 1px 0 rgba(255,255,255,0.03)",
+              }}
+            >
+              <div
+                style={{
+                  position: "absolute",
+                  top: "-22px",
+                  right: "-10px",
+                  width: "82px",
+                  height: "82px",
+                  borderRadius: "50%",
+                  background:
+                    card.tone === "negative"
+                      ? "radial-gradient(circle, rgba(249,115,22,0.16), transparent 68%)"
+                      : "radial-gradient(circle, rgba(59,130,246,0.18), transparent 68%)",
+                  filter: "blur(10px)",
+                  pointerEvents: "none",
+                }}
+              />
+
+              <div
+                className="compare-ai-insight-label"
+                style={{
+                  position: "relative",
+                  zIndex: 1,
+                  fontSize: "0.92rem",
+                  fontWeight: 700,
+                  color: "#f8fafc",
+                  marginBottom: "10px",
+                }}
+              >
+                {card.label}
+              </div>
+
+              <div
+                className="compare-ai-insight-main compare-ai-insight-main-stacked"
+                style={{
+                  position: "relative",
+                  zIndex: 1,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "8px",
+                  marginBottom: "10px",
+                }}
+              >
+                <span
+                  className="compare-ai-insight-symbol"
+                  style={{
+                    display: "inline-flex",
+                    alignSelf: "flex-start",
+                    maxWidth: "100%",
+                    padding: "7px 12px",
+                    borderRadius: "999px",
+                    color: styles.badgeColor,
+                    background: styles.badgeBg,
+                    border: styles.badgeBorder,
+                    boxShadow: styles.glow,
+                    fontWeight: 800,
+                    fontSize: "0.96rem",
+                    wordBreak: "break-word",
+                  }}
+                >
+                  {card.symbol}
+                </span>
+
+                <strong
+                  className={`compare-ai-insight-value ${card.tone}`}
+                  style={{
+                    fontSize: "1.22rem",
+                    lineHeight: 1.2,
+                    color: styles.valueColor,
+                    fontWeight: 800,
+                  }}
+                >
+                  {card.value}
+                </strong>
+              </div>
+
+              <p
+                style={{
+                  position: "relative",
+                  zIndex: 1,
+                  margin: 0,
+                  color: "rgba(226,232,240,0.92)",
+                  lineHeight: 1.68,
+                  fontSize: "0.96rem",
+                }}
+              >
+                {card.description}
+              </p>
             </div>
-            <p>{card.description}</p>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <CompareDecisionSummary insight={insight} confidence={confidence} />
@@ -510,11 +849,7 @@ function CompareMetricsTable({
                     {formatReturn(item.totalReturn)}
                   </td>
                   <td>{formatMetric(item.volatility, "%")}</td>
-                  <td
-                    className={
-                      item.maxDrawdown < -10 ? "negative" : "neutral"
-                    }
-                  >
+                  <td className={item.maxDrawdown < -10 ? "negative" : "neutral"}>
                     {formatMetric(item.maxDrawdown, "%")}
                   </td>
                   <td>{formatMetric(item.safetyScore)}</td>
@@ -546,8 +881,7 @@ function CustomTooltip({
         {payload.map((entry) => {
           const value = entry.value;
           const symbol = entry.dataKey;
-          const pctReturn =
-            mode === "normalized" && value != null ? value - 100 : null;
+          const pctReturn = mode === "normalized" && value != null ? value - 100 : null;
           const symbolCurrency = getSymbolCurrency(
             symbol,
             currencyBySymbol,
@@ -556,10 +890,7 @@ function CustomTooltip({
 
           return (
             <div key={entry.dataKey} className="compare-tooltip-item">
-              <span
-                className="compare-tooltip-symbol"
-                style={{ color: entry.color }}
-              >
+              <span className="compare-tooltip-symbol" style={{ color: entry.color }}>
                 {entry.dataKey}
               </span>
 
@@ -573,20 +904,14 @@ function CustomTooltip({
                 {mode === "normalized" && (
                   <small
                     className={
-                      pctReturn > 0
-                        ? "positive"
-                        : pctReturn < 0
-                        ? "negative"
-                        : "neutral"
+                      pctReturn > 0 ? "positive" : pctReturn < 0 ? "negative" : "neutral"
                     }
                   >
                     {pctReturn != null ? formatReturn(pctReturn) : "N/A"}
                   </small>
                 )}
 
-                {mode === "actual" && (
-                  <small className="neutral">{symbolCurrency}</small>
-                )}
+                {mode === "actual" && <small className="neutral">{symbolCurrency}</small>}
               </div>
             </div>
           );
@@ -664,7 +989,7 @@ function ComparePerformanceChart({
   symbols = [],
   currencyBySymbol = {},
   fallbackCurrency = "USD",
-  range = "3M",
+  range = "3mo",
   onRangeChange,
 }) {
   const [mode, setMode] = useState("normalized");
@@ -677,6 +1002,15 @@ function ComparePerformanceChart({
   const normalizedChartData = useMemo(
     () => buildNormalizedChartRows(history, symbols),
     [history, symbols]
+  );
+
+  const chartData = mode === "normalized" ? normalizedChartData : actualChartData;
+  const filteredChartData = useMemo(
+    () =>
+      chartData.filter((row) =>
+        symbols.some((symbol) => row[symbol] != null && Number.isFinite(Number(row[symbol])))
+      ),
+    [chartData, symbols]
   );
 
   const performanceMap = useMemo(
@@ -719,11 +1053,8 @@ function ComparePerformanceChart({
     }
   }, [hasMultipleCurrencies, mode]);
 
-  const chartData =
-    mode === "normalized" ? normalizedChartData : actualChartData;
-
   const yDomain = useMemo(() => {
-    const values = chartData.flatMap((row) =>
+    const values = filteredChartData.flatMap((row) =>
       symbols
         .map((symbol) => row[symbol])
         .filter((value) => value != null && Number.isFinite(Number(value)))
@@ -744,7 +1075,7 @@ function ComparePerformanceChart({
 
     const padding = Math.max((max - min) * 0.18, max * 0.05);
     return [Math.max(0, Math.floor(min - padding)), Math.ceil(max + padding)];
-  }, [chartData, symbols, mode]);
+  }, [filteredChartData, symbols, mode]);
 
   return (
     <section className="section-card compare-chart-card premium-compare-chart-card">
@@ -753,8 +1084,7 @@ function ComparePerformanceChart({
           <div className="section-kicker">Performance View</div>
           <h3>Relative Price Performance</h3>
           <p>
-            Switch between normalized growth and actual price movement across
-            the selected period.
+            Switch between normalized growth and actual price movement across the selected period.
           </p>
         </div>
 
@@ -762,14 +1092,12 @@ function ComparePerformanceChart({
           <div className="compare-range-toggle">
             {RANGE_OPTIONS.map((option) => (
               <button
-                key={option}
+                key={option.value}
                 type="button"
-                className={`compare-range-btn ${
-                  range === option ? "active" : ""
-                }`}
-                onClick={() => onRangeChange?.(option)}
+                className={`compare-range-btn ${range === option.value ? "active" : ""}`}
+                onClick={() => onRangeChange?.(option.value)}
               >
-                {option}
+                {option.label}
               </button>
             ))}
           </div>
@@ -777,18 +1105,16 @@ function ComparePerformanceChart({
           <div className="compare-chart-toggle">
             <button
               type="button"
-              className={`compare-toggle-btn ${
-                mode === "normalized" ? "active" : ""
-              }`}
+              className={`compare-toggle-btn ${mode === "normalized" ? "active" : ""}`}
               onClick={() => setMode("normalized")}
             >
               Normalized
             </button>
             <button
               type="button"
-              className={`compare-toggle-btn ${
-                mode === "actual" ? "active" : ""
-              } ${hasMultipleCurrencies ? "disabled" : ""}`}
+              className={`compare-toggle-btn ${mode === "actual" ? "active" : ""} ${
+                hasMultipleCurrencies ? "disabled" : ""
+              }`}
               onClick={() => {
                 if (!hasMultipleCurrencies) {
                   setMode("actual");
@@ -821,8 +1147,7 @@ function ComparePerformanceChart({
 
       {hasMultipleCurrencies && (
         <div className="compare-warning">
-          Mixed currencies detected — switched to normalized view for accurate
-          comparison.
+          Mixed currencies detected — switched to normalized view for accurate comparison.
         </div>
       )}
 
@@ -861,18 +1186,11 @@ function ComparePerformanceChart({
         })}
       </div>
 
-      <div className="compare-chart-wrap premium-chart-wrap">
+      <div className="compare-chart-wrap premium-chart-wrap glow-chart">
         <ResponsiveContainer width="100%" height={340}>
-          <LineChart data={chartData}>
+          <LineChart data={filteredChartData}>
             <CartesianGrid strokeDasharray="3 3" opacity={0.12} />
-
-            <XAxis
-              dataKey="date"
-              minTickGap={28}
-              tickLine={false}
-              axisLine={false}
-            />
-
+            <XAxis dataKey="date" minTickGap={28} tickLine={false} axisLine={false} />
             <YAxis
               domain={yDomain}
               tickLine={false}
@@ -883,16 +1201,12 @@ function ComparePerformanceChart({
                   : formatMixedCurrencyAxis(value)
               }
               label={{
-                value:
-                  mode === "normalized"
-                    ? "Normalized (Base 100)"
-                    : "Actual Price",
+                value: mode === "normalized" ? "Normalized (Base 100)" : "Actual Price",
                 angle: -90,
                 position: "insideLeft",
                 offset: 10,
               }}
             />
-
             <Tooltip
               content={
                 <CustomTooltip
@@ -902,20 +1216,10 @@ function ComparePerformanceChart({
                 />
               }
             />
-
             <Legend
               verticalAlign="top"
               align="right"
-              content={
-                <CustomLegend
-                  performanceMap={performanceMap}
-                  bestSymbol={bestSymbol}
-                  worstSymbol={worstSymbol}
-                  mode={mode}
-                  currencyBySymbol={currencyBySymbol}
-                  fallbackCurrency={fallbackCurrency}
-                />
-              }
+              wrapperStyle={{display: "none"}}
             />
 
             {symbols.map((symbol, index) => {
@@ -927,12 +1231,14 @@ function ComparePerformanceChart({
                   key={symbol}
                   type="monotone"
                   dataKey={symbol}
+                  connectNulls
                   stroke={LINE_CONFIGS[index % LINE_CONFIGS.length].stroke}
-                  strokeWidth={isBest ? 3.5 : 2.5}
-                  strokeOpacity={isWorst ? 0.45 : 1}
+                  strokeWidth={isBest ? 4 : 2.5}
+                  strokeOpacity={isWorst ? 0.35 : 1}
+                  strokeDasharray={isWorst ? "4 4" : "0"}
                   dot={false}
                   activeDot={{
-                    r: isBest ? 6 : 5,
+                    r: isBest ? 7 : 5,
                     strokeWidth: 0,
                   }}
                 />

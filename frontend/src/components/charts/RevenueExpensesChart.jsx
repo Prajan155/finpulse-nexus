@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import {
   AreaChart,
   Area,
@@ -9,7 +9,6 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import useRevenueExpenses from "../../hooks/useRevenueExpenses";
-import LoadingSpinner from "../common/LoadingSpinner";
 import ErrorMessage from "../common/ErrorMessage";
 import { formatLargeNumber } from "../../utils/formatters";
 
@@ -30,7 +29,6 @@ function RevenueTooltip({ active, payload, label }) {
 
 function RevenueExpensesChart({ selectedSymbol }) {
   const [frequency, setFrequency] = useState("quarterly");
-
   const { data, loading, error } = useRevenueExpenses(selectedSymbol, frequency);
 
   const chartData = useMemo(() => {
@@ -44,18 +42,14 @@ function RevenueExpensesChart({ selectedSymbol }) {
 
   const stats = useMemo(() => {
     if (!chartData.length) return null;
-
     const latest = chartData[chartData.length - 1];
     const prev = chartData[chartData.length - 2];
-
     const profit = latest.revenue - latest.expenses;
     const margin = latest.revenue ? (profit / latest.revenue) * 100 : 0;
-
     const growth =
       prev && prev.revenue
         ? ((latest.revenue - prev.revenue) / prev.revenue) * 100
         : null;
-
     return { latest, profit, margin, growth };
   }, [chartData]);
 
@@ -95,38 +89,25 @@ function RevenueExpensesChart({ selectedSymbol }) {
           <span className="metric-animate">
             Expenses: {formatLargeNumber(stats.latest.expenses)}
           </span>
-          <span
-            className={`${
-              stats.profit >= 0 ? "positive" : "negative"
-            } metric-animate`}
-          >
+          <span className={`${stats.profit >= 0 ? "positive" : "negative"} metric-animate`}>
             Profit: {formatLargeNumber(stats.profit)}
           </span>
-          <span className="metric-animate">
-            Margin: {stats.margin.toFixed(2)}%
-          </span>
+          <span className="metric-animate">Margin: {stats.margin.toFixed(2)}%</span>
           {stats.growth != null && (
-            <span
-              className={`${
-                stats.growth >= 0 ? "positive" : "negative"
-              } metric-animate`}
-            >
+            <span className={`${stats.growth >= 0 ? "positive" : "negative"} metric-animate`}>
               Growth: {stats.growth.toFixed(2)}%
             </span>
           )}
         </div>
       )}
 
-      {loading && <LoadingSpinner text="Loading revenue structure..." />}
+      {loading && chartData.length === 0 && <div className="chart-skeleton" />}
       {error && <ErrorMessage message={error} />}
 
-      {!loading && !error && chartData.length > 0 && (
+      {!error && chartData.length > 0 && (
         <div className="chart-wrapper premium-chart-wrapper ultra-chart-wrapper">
           <ResponsiveContainer width="100%" height={390}>
-            <AreaChart
-              data={chartData}
-              margin={{ top: 12, right: 8, left: 0, bottom: 0 }}
-            >
+            <AreaChart data={chartData} margin={{ top: 12, right: 8, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.2} />
@@ -140,20 +121,8 @@ function RevenueExpensesChart({ selectedSymbol }) {
                 </linearGradient>
               </defs>
 
-              <CartesianGrid
-                stroke="rgba(148,163,184,0.10)"
-                strokeDasharray="3 7"
-                vertical={false}
-              />
-
-              <XAxis
-                dataKey="date"
-                stroke="#64748b"
-                tickLine={false}
-                axisLine={false}
-                tickMargin={12}
-              />
-
+              <CartesianGrid stroke="rgba(148,163,184,0.10)" strokeDasharray="3 7" vertical={false} />
+              <XAxis dataKey="date" stroke="#64748b" tickLine={false} axisLine={false} tickMargin={12} />
               <YAxis
                 stroke="#64748b"
                 tickFormatter={(v) => formatLargeNumber(v)}
@@ -162,34 +131,12 @@ function RevenueExpensesChart({ selectedSymbol }) {
                 tickMargin={10}
                 width={88}
               />
-
               <Tooltip
                 content={<RevenueTooltip />}
-                cursor={{
-                  stroke: "rgba(148,163,184,0.24)",
-                  strokeDasharray: "4 6",
-                }}
+                cursor={{ stroke: "rgba(148,163,184,0.24)", strokeDasharray: "4 6" }}
               />
-
-              <Area
-                type="monotone"
-                dataKey="revenue"
-                stroke="#3b82f6"
-                fill="url(#revenueFill)"
-                strokeWidth={2.6}
-                isAnimationActive
-                animationDuration={950}
-              />
-
-              <Area
-                type="monotone"
-                dataKey="expenses"
-                stroke="#ef4444"
-                fill="url(#expenseFill)"
-                strokeWidth={2.2}
-                isAnimationActive
-                animationDuration={1050}
-              />
+              <Area type="monotone" dataKey="revenue" stroke="#3b82f6" fill="url(#revenueFill)" strokeWidth={2.6} isAnimationActive={false} />
+              <Area type="monotone" dataKey="expenses" stroke="#ef4444" fill="url(#expenseFill)" strokeWidth={2.2} isAnimationActive={false} />
             </AreaChart>
           </ResponsiveContainer>
         </div>
@@ -208,13 +155,8 @@ function RevenueExpensesChart({ selectedSymbol }) {
       {!loading && !error && chartData.length === 0 && (
         <div className="revenue-empty-state">
           <p>{emptyStateMessage}</p>
-
           {frequency === "quarterly" && (
-            <button
-              type="button"
-              className="range-btn revenue-fallback-btn"
-              onClick={() => setFrequency("annual")}
-            >
+            <button type="button" className="range-btn revenue-fallback-btn" onClick={() => setFrequency("annual")}>
               Switch to annual
             </button>
           )}
@@ -224,4 +166,4 @@ function RevenueExpensesChart({ selectedSymbol }) {
   );
 }
 
-export default RevenueExpensesChart;
+export default memo(RevenueExpensesChart);

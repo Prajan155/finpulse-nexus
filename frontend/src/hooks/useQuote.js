@@ -16,7 +16,7 @@ function useQuote(symbol) {
         setError(null);
 
         const res = await fetch(
-          `${API_BASE_URL}/stocks/${symbol}/quote`
+          `${API_BASE_URL}/api/stocks/${symbol}/quote`
         );
 
         if (!res.ok) {

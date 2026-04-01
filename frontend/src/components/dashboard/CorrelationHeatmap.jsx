@@ -1,4 +1,5 @@
 import { useMemo, useEffect, useState } from "react";
+import { memo } from "react";
 import useCorrelation from "../../hooks/useCorrelation";
 import LoadingSpinner from "../common/LoadingSpinner";
 import ErrorMessage from "../common/ErrorMessage";
@@ -461,4 +462,5 @@ function CorrelationHeatmap({ selectedSymbol }) {
   );
 }
 
-export default CorrelationHeatmap;
+
+export default memo(CorrelationHeatmap);

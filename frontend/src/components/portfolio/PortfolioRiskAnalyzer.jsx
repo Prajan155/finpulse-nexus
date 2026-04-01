@@ -3,11 +3,14 @@ import usePortfolioOverview from "../../hooks/usePortfolioOverview";
 import useWatchlist from "../../hooks/useWatchlist";
 import LoadingBar from "../common/LoadingBar";
 import ErrorMessage from "../common/ErrorMessage";
+import SectionCard from "../common/SectionCard";
+import AppButton from "../common/AppButton";
 import PortfolioHoldingsTable from "./PortfolioHoldingsTable";
 import PortfolioPerformanceChart from "./PortfolioPerformanceChart";
 import PortfolioAISummary from "./PortfolioAISummary";
 import PortfolioRebalancePanel from "./PortfolioRebalancePanel";
 import PortfolioPerformancePanel from "./PortfolioPerformancePanel";
+import PortfolioAllocationChart from "./PortfolioAllocationChart";
 import {
   getPortfolioHoldings,
   addPortfolioHolding,
@@ -136,7 +139,12 @@ function buildUltraInsights(data) {
   };
 }
 
-function PortfolioRiskAnalyzer({ setSelectedSymbol, setActivePage }) {
+function PortfolioRiskAnalyzer({
+  setSelectedSymbol,
+  setActivePage,
+  isProUser = false,
+  onToggleProMode,
+}) {
   const [positions, setPositions] = useState([]);
   const [portfolioSyncLoading, setPortfolioSyncLoading] = useState(true);
   const [portfolioSyncError, setPortfolioSyncError] = useState("");
@@ -161,7 +169,37 @@ function PortfolioRiskAnalyzer({ setSelectedSymbol, setActivePage }) {
     );
   }, [positions]);
 
+  const holdingCount = positions.filter((item) => item.symbol.trim()).length;
+
+  const averageBuyPrice = useMemo(() => {
+    const valid = positions.filter(
+      (item) =>
+        item.symbol.trim() &&
+        Number(item.shares) > 0 &&
+        Number(item.avg_buy_price) >= 0
+    );
+
+    if (!valid.length) return 0;
+
+    const totalCost = valid.reduce(
+      (sum, item) =>
+        sum + Number(item.shares || 0) * Number(item.avg_buy_price || 0),
+      0
+    );
+
+    return totalShares > 0 ? totalCost / totalShares : 0;
+  }, [positions, totalShares]);
+
   const ultraInsights = useMemo(() => buildUltraInsights(data || {}), [data]);
+
+  const portfolioScore = data
+    ? Math.round(
+        (data.diversification_score * 0.4 +
+          (1 - data.risk_score) * 0.4 +
+          (1 - data.concentration_score) * 0.2) *
+          100
+      )
+    : null;
 
   useEffect(() => {
     async function loadHoldings() {
@@ -169,7 +207,7 @@ function PortfolioRiskAnalyzer({ setSelectedSymbol, setActivePage }) {
       setPortfolioSyncError("");
 
       try {
-        const holdings = await getPortfolioHoldings();
+        setPositions([createEmptyPosition()]);
 
         const formatted = holdings.map((item) => ({
           id: item.id,
@@ -353,194 +391,233 @@ function PortfolioRiskAnalyzer({ setSelectedSymbol, setActivePage }) {
       : "N/A";
 
   return (
-    <section className="section-card portfolio-risk-card premium-portfolio-risk-card">
-      <div className="portfolio-hero-strip">
-        <div className="portfolio-hero-left">
-          <p className="section-kicker">FirePulse AI</p>
-          <h2>Your Portfolio Intelligence</h2>
-          <p>
-            Real-time risk scoring, allocation insights, and AI-powered portfolio
-            decisions.
-          </p>
-        </div>
-
-        <div className="portfolio-hero-stats">
-          <div className="hero-stat">
-            <span>Risk Score</span>
-            <strong>{riskScoreText}</strong>
-          </div>
-
-          <div className="hero-stat">
-            <span>Diversification</span>
-            <strong>{formatScore(data?.diversification_score)}</strong>
-          </div>
-
-          <div className="hero-stat">
-            <span>Concentration</span>
-            <strong>{formatScore(data?.concentration_score)}</strong>
-          </div>
-        </div>
-      </div>
-
-      <div className="portfolio-risk-header">
-        <div>
-          <h2>Portfolio Risk Analyzer</h2>
-          <p className="chart-subtitle">
-            Analyze diversification, volatility, concentration, and performance
-          </p>
-        </div>
-      </div>
-
-      <div className="portfolio-editor portfolio-editor-modern">
-        <div className="portfolio-editor-topbar">
-          <div>
-            <h3 className="portfolio-editor-title">Enter Your Holdings</h3>
-            <p className="portfolio-editor-subtitle">
-              Add stocks with quantity and average buy price
-            </p>
-          </div>
-
-          <button
-            type="button"
-            className="portfolio-add-btn"
-            onClick={handleAddPosition}
-          >
-            + Add Holding
-          </button>
-        </div>
-
-        {portfolioSyncError ? (
-          <div style={{ marginBottom: "1rem" }}>
-            <ErrorMessage message={portfolioSyncError} />
-          </div>
-        ) : null}
-
-        {portfolioSyncLoading ? (
-          <div className="portfolio-loading-stack">
-            <div className="section-card">
-              <LoadingBar height={8} />
-            </div>
-          </div>
-        ) : positions.length === 0 ? (
-          <div className="portfolio-empty-state">
-            <div className="portfolio-empty-icon">📊</div>
-            <h4>No holdings added yet</h4>
+    <div className="portfolio-command-stack portfolio-command-stack-v2">
+      <section className="section-card portfolio-risk-card premium-portfolio-risk-card portfolio-risk-card-v2">
+        <div className="portfolio-hero-strip portfolio-hero-strip-v2">
+          <div className="portfolio-hero-left">
+            <p className="section-kicker firepulse-kicker">FirePulse AI</p>
+            <h2 className="firepulse-title">Your Portfolio Intelligence</h2>
             <p>
-              Start by adding a stock to generate allocation, risk, performance,
-              and rebalancing insights.
+              Real-time risk scoring, allocation insights, and AI-powered
+              portfolio decisions.
             </p>
-            <button
-              type="button"
-              className="portfolio-add-btn portfolio-add-btn-large"
-              onClick={handleAddPosition}
-            >
-              Add Your First Holding
-            </button>
+
+            <div className="action-row portfolio-hero-pill-row">
+              <span className="metric-pill">⚡ Live Risk Engine</span>
+              <span className="metric-pill">🧠 AI Allocation</span>
+              <span className="metric-pill">📊 Rebalance Ready</span>
+            </div>
           </div>
-        ) : (
-          <>
-            <div className="portfolio-holdings-grid">
-              {positions.map((position, index) => (
-                <div
-                  key={position.id ?? `new-${index}`}
-                  className="portfolio-position-card premium-position-card"
-                >
-                  <div className="portfolio-position-header">
-                    <div>
-                      <h4 className="portfolio-position-title">
-                        Holding {index + 1}
-                      </h4>
-                      <p className="portfolio-position-sub">
-                        Edit position details
-                      </p>
-                    </div>
 
-                    <button
-                      type="button"
-                      className="portfolio-remove-btn premium-remove-btn"
-                      onClick={() => handleRemovePosition(index)}
-                    >
-                      ✕
-                    </button>
-                  </div>
-
-                  <div className="portfolio-position-fields premium-fields">
-                    <div className="portfolio-field">
-                      <label>Symbol</label>
-                      <input
-                        type="text"
-                        value={position.symbol}
-                        onChange={(e) =>
-                          handlePositionChange(index, "symbol", e.target.value)
-                        }
-                        placeholder="e.g. RELIANCE.NS"
-                        className="portfolio-input premium-input"
-                      />
-                    </div>
-
-                    <div className="portfolio-field">
-                      <label>Shares</label>
-                      <input
-                        type="number"
-                        value={position.shares}
-                        onChange={(e) =>
-                          handlePositionChange(index, "shares", e.target.value)
-                        }
-                        placeholder="e.g. 10"
-                        className="portfolio-input premium-input"
-                      />
-                    </div>
-
-                    <div className="portfolio-field">
-                      <label>Avg Buy Price</label>
-                      <input
-                        type="number"
-                        value={position.avg_buy_price}
-                        onChange={(e) =>
-                          handlePositionChange(
-                            index,
-                            "avg_buy_price",
-                            e.target.value
-                          )
-                        }
-                        placeholder="e.g. 1400"
-                        className="portfolio-input premium-input"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="portfolio-actions" style={{ marginTop: "1rem" }}>
-                    <button
-                      type="button"
-                      className="portfolio-save-btn premium-save-btn"
-                      onClick={() => handleSavePosition(index)}
-                      disabled={position.isSaving}
-                    >
-                      {position.isSaving
-                        ? "Saving..."
-                        : position.id
-                        ? "Update Holding"
-                        : "Save Holding"}
-                    </button>
-                  </div>
-                </div>
-              ))}
+          <div className="portfolio-hero-stats-grid portfolio-hero-stats-grid-v2">
+            <div className="hero-stat">
+              <span>Risk Score</span>
+              <strong>{riskScoreText}</strong>
             </div>
 
-            <div className="portfolio-actions">
-              <div className="portfolio-total-weight modern-total-weight">
-                <span>Total Shares</span>
-                <strong style={{ color: "#e5e7eb" }}>
-                  {totalShares.toFixed(2)}
-                </strong>
+            <div className="hero-stat">
+              <span>Diversification</span>
+              <strong>{formatScore(data?.diversification_score)}</strong>
+            </div>
+
+            <div className="hero-stat">
+              <span>Concentration</span>
+              <strong>{formatScore(data?.concentration_score)}</strong>
+            </div>
+
+            <div className="portfolio-score-card">
+              <span className="score-label">Portfolio Score</span>
+              <strong className="score-value">
+                {portfolioScore !== null ? `${portfolioScore}/100` : "N/A"}
+              </strong>
+              <p className="score-text">
+                {portfolioScore === null
+                  ? "Add holdings to generate a score"
+                  : portfolioScore > 75
+                  ? "Excellent allocation"
+                  : portfolioScore > 50
+                  ? "Balanced but improvable"
+                  : "Needs optimization"}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="portfolio-risk-header portfolio-risk-header-v2">
+          <div>
+            <h2>Portfolio Risk Analyzer</h2>
+            <p className="chart-subtitle">
+              Analyze diversification, volatility, concentration, and performance
+            </p>
+          </div>
+        </div>
+
+        <div className="portfolio-editor portfolio-editor-modern portfolio-editor-modern-v2">
+          <div className="portfolio-editor-topbar portfolio-editor-topbar-v2">
+            <div>
+              <h3 className="portfolio-editor-title">Enter Your Holdings</h3>
+              <p className="portfolio-editor-subtitle">
+                Add stocks with quantity and average buy price
+              </p>
+            </div>
+
+            <div className="portfolio-topbar-actions">
+              <AppButton onClick={handleAddPosition}>+ Add Holding</AppButton>
+            </div>
+          </div>
+
+          {portfolioSyncError ? (
+            <div style={{ marginBottom: "1rem" }}>
+              <ErrorMessage message={portfolioSyncError} />
+            </div>
+          ) : null}
+
+          {portfolioSyncLoading ? (
+            <div className="portfolio-loading-stack portfolio-loading-stack-v2">
+              <div className="section-card">
+                <LoadingBar height={8} />
               </div>
             </div>
-          </>
-        )}
-      </div>
+          ) : positions.length === 0 ? (
+            <div className="portfolio-empty-state portfolio-empty-state-v2">
+              <div className="portfolio-empty-icon">📊</div>
+              <h4>No holdings added yet</h4>
+              <p>
+                Start by adding a stock to generate allocation, risk,
+                performance, and rebalancing insights.
+              </p>
+              <AppButton onClick={handleAddPosition}>
+                Add Your First Holding
+              </AppButton>
+            </div>
+          ) : (
+            <>
+              <div className="portfolio-holdings-grid portfolio-holdings-grid-v2">
+                {positions.map((position, index) => (
+                  <div
+                    key={position.id ?? `new-${index}`}
+                    className="portfolio-position-card premium-position-card portfolio-position-card-v2"
+                  >
+                    <div className="portfolio-position-header">
+                      <div>
+                        <h4 className="portfolio-position-title">
+                          Holding {index + 1}
+                        </h4>
+                        <p className="portfolio-position-sub">
+                          Edit position details
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        className="portfolio-remove-btn premium-remove-btn"
+                        onClick={() => handleRemovePosition(index)}
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    <div className="portfolio-position-fields premium-fields">
+                      <div className="portfolio-field">
+                        <label>Symbol</label>
+                        <input
+                          type="text"
+                          value={position.symbol}
+                          onChange={(e) =>
+                            handlePositionChange(index, "symbol", e.target.value)
+                          }
+                          placeholder="e.g. RELIANCE.NS"
+                          className="portfolio-input premium-input"
+                        />
+                      </div>
+
+                      <div className="portfolio-field">
+                        <label>Shares</label>
+                        <input
+                          type="number"
+                          value={position.shares}
+                          onChange={(e) =>
+                            handlePositionChange(index, "shares", e.target.value)
+                          }
+                          placeholder="e.g. 10"
+                          className="portfolio-input premium-input"
+                        />
+                      </div>
+
+                      <div className="portfolio-field">
+                        <label>Avg Buy Price</label>
+                        <input
+                          type="number"
+                          value={position.avg_buy_price}
+                          onChange={(e) =>
+                            handlePositionChange(
+                              index,
+                              "avg_buy_price",
+                              e.target.value
+                            )
+                          }
+                          placeholder="e.g. 1400"
+                          className="portfolio-input premium-input"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="portfolio-actions-row">
+                      <AppButton
+                        onClick={() => handleSavePosition(index)}
+                        disabled={position.isSaving}
+                      >
+                        {position.isSaving
+                          ? "Saving..."
+                          : position.id
+                          ? "Update Holding"
+                          : "Save Holding"}
+                      </AppButton>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="portfolio-summary-grid premium-portfolio-summary-grid portfolio-summary-grid-v2">
+                <div className="portfolio-summary-card premium-portfolio-summary-card">
+                  <span className="portfolio-summary-kicker">Portfolio Base</span>
+                  <span>Total Shares</span>
+                  <strong className="portfolio-summary-value">
+                    {totalShares.toFixed(2)}
+                  </strong>
+                </div>
+
+                <div className="portfolio-summary-card premium-portfolio-summary-card">
+                  <span className="portfolio-summary-kicker">Holdings</span>
+                  <span>Active Positions</span>
+                  <strong className="portfolio-summary-value">
+                    {holdingCount}
+                  </strong>
+                </div>
+
+                <div className="portfolio-summary-card premium-portfolio-summary-card">
+                  <span className="portfolio-summary-kicker">Cost Basis</span>
+                  <span>Average Buy Price</span>
+                  <strong className="portfolio-summary-value">
+                    {holdingCount ? averageBuyPrice.toFixed(2) : "N/A"}
+                  </strong>
+                </div>
+
+                <div className="portfolio-summary-card premium-portfolio-summary-card">
+                  <span className="portfolio-summary-kicker">Mode</span>
+                  <span>Analysis State</span>
+                  <strong className="portfolio-summary-value">
+                    {holdingCount ? "Live" : "Waiting"}
+                  </strong>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      </section>
 
       {!!overviewPositions.length && loading ? (
-        <div className="portfolio-loading-stack">
+        <div className="portfolio-loading-stack portfolio-loading-stack-v2">
           <div className="section-card">
             <LoadingBar height={8} />
           </div>
@@ -552,86 +629,60 @@ function PortfolioRiskAnalyzer({ setSelectedSymbol, setActivePage }) {
       ) : (
         <>
           {!!overviewPositions.length && (
-            <PortfolioPerformanceChart positions={overviewPositions} />
+            <section className="portfolio-flow-section portfolio-flow-section-chart">
+              <PortfolioPerformanceChart positions={overviewPositions} />
+            </section>
           )}
-          {!!overviewPositions.length && (
-            <PortfolioPerformancePanel overview={data || {}} />
+
+          {!!overviewPositions.length && !loading && !error && data && (
+            <section className="portfolio-overview-split portfolio-overview-split-v2">
+              <PortfolioPerformancePanel overview={data || {}} />
+              <PortfolioAllocationChart positions={data?.holdings || []} />
+            </section>
           )}
         </>
       )}
 
       {!!overviewPositions.length && !loading && !error && data && (
-        <PortfolioRebalancePanel
-          recommendations={data?.recommendations || []}
-          portfolioValue={data?.total_value || 0}
-        />
-      )}
-
-      {!!overviewPositions.length && !loading && !error && data && (
-        <PortfolioAISummary data={data} />
+        <section className="portfolio-flow-section portfolio-flow-section-ai">
+          <PortfolioAISummary data={data} />
+        </section>
       )}
 
       {error && <ErrorMessage message={error} />}
 
       {!!overviewPositions.length && !loading && !error && data && (
-        <>
-          <div className="portfolio-summary-grid premium-portfolio-summary-grid">
-            <div className="portfolio-summary-card premium-portfolio-summary-card">
-              <span className="portfolio-summary-kicker">Risk Engine</span>
-              <span>Portfolio Risk Score</span>
-              <strong className="portfolio-summary-value">{riskScoreText}</strong>
-            </div>
-
-            <div className="portfolio-summary-card premium-portfolio-summary-card">
-              <span className="portfolio-summary-kicker">Balance</span>
-              <span>Diversification Score</span>
-              <strong className="portfolio-summary-value">
-                {formatScore(data.diversification_score)}
-              </strong>
-            </div>
-
-            <div className="portfolio-summary-card premium-portfolio-summary-card">
-              <span className="portfolio-summary-kicker">Exposure</span>
-              <span>Concentration Score</span>
-              <strong className="portfolio-summary-value">
-                {formatScore(data.concentration_score)}
-              </strong>
-            </div>
-
-            <div className="portfolio-summary-card premium-portfolio-summary-card risk-level-card">
-              <span className="portfolio-summary-kicker">Risk Signal</span>
-              <span>Risk Level</span>
-              <strong
-                className={`portfolio-summary-value ${
-                  String(data.risk_level || "").toLowerCase() === "high"
-                    ? "negative"
-                    : String(data.risk_level || "").toLowerCase() === "low"
-                    ? "positive"
-                    : "neutral"
-                }`}
-              >
-                {data.risk_level || "N/A"}
-              </strong>
-            </div>
-          </div>
-
-          <section className="section-card ultra-portfolio-lab">
-            <div className="ultra-portfolio-lab-header">
-              <div>
+        <section className="section-card ultra-portfolio-lab premium-decision-lab-v3 portfolio-lab-section-v2">
+          <div className="premium-lab-shell">
+            <div className="ultra-portfolio-lab-header premium-lab-header-v3">
+              <div className="premium-lab-title-wrap">
                 <p className="section-kicker">Ultra Portfolio Engine</p>
-                <h3>Decision & Rebalance Lab</h3>
+                <h3>Decision &amp; Rebalance Lab</h3>
                 <p className="chart-subtitle">
                   Faster decisions on what to trim, hold, add, or monitor.
                 </p>
               </div>
-              <div className="ultra-portfolio-badge">⚡ Smart Allocation</div>
+
+              <div className="premium-lab-badge-v3">
+                <span className="premium-lab-badge-icon">⚡</span>
+                <span>Smart Allocation</span>
+              </div>
             </div>
 
-            <div className="ultra-portfolio-grid">
-              <div className="ultra-portfolio-card green">
-                <span>Strongest Performer</span>
-                <strong>{ultraInsights.strongestPerformer?.symbol || "—"}</strong>
-                <p>
+            <div className="premium-ultra-grid-v3">
+              <div className="premium-ultra-card-v3 featured strongest">
+                <div className="premium-ultra-card-head-v3">
+                  <span className="premium-ultra-pill-v3 green">
+                    Strongest Performer
+                  </span>
+                  <span className="premium-ultra-mini-icon">↗</span>
+                </div>
+
+                <div className="premium-ultra-symbol-v3">
+                  {ultraInsights.strongestPerformer?.symbol || "—"}
+                </div>
+
+                <p className="premium-ultra-copy-v3">
                   {ultraInsights.strongestPerformer
                     ? `Return ${formatPercent(
                         ultraInsights.strongestPerformer.return_percent
@@ -639,8 +690,10 @@ function PortfolioRiskAnalyzer({ setSelectedSymbol, setActivePage }) {
                     : "Waiting for portfolio performance data."}
                 </p>
 
+                <div className="premium-ultra-sheen" />
+
                 {ultraInsights.strongestPerformer?.symbol && (
-                  <div className="ultra-card-actions">
+                  <div className="premium-ultra-actions-v3">
                     <button
                       type="button"
                       onClick={() =>
@@ -651,7 +704,6 @@ function PortfolioRiskAnalyzer({ setSelectedSymbol, setActivePage }) {
                     >
                       + Watch
                     </button>
-
                     <button
                       type="button"
                       onClick={() =>
@@ -660,7 +712,6 @@ function PortfolioRiskAnalyzer({ setSelectedSymbol, setActivePage }) {
                     >
                       Compare
                     </button>
-
                     <button
                       type="button"
                       onClick={() =>
@@ -673,10 +724,19 @@ function PortfolioRiskAnalyzer({ setSelectedSymbol, setActivePage }) {
                 )}
               </div>
 
-              <div className="ultra-portfolio-card blue">
-                <span>Concentration Watch</span>
-                <strong>{ultraInsights.concentrationWatch?.symbol || "—"}</strong>
-                <p>
+              <div className="premium-ultra-card-v3 concentration">
+                <div className="premium-ultra-card-head-v3">
+                  <span className="premium-ultra-pill-v3 blue">
+                    Concentration Watch
+                  </span>
+                  <span className="premium-ultra-mini-icon">◔</span>
+                </div>
+
+                <div className="premium-ultra-symbol-v3">
+                  {ultraInsights.concentrationWatch?.symbol || "—"}
+                </div>
+
+                <p className="premium-ultra-copy-v3">
                   {ultraInsights.concentrationWatch
                     ? `Weight ${formatPercent(
                         ultraInsights.concentrationWatch.weight
@@ -684,8 +744,20 @@ function PortfolioRiskAnalyzer({ setSelectedSymbol, setActivePage }) {
                     : "No position concentration detected yet."}
                 </p>
 
+                <div className="premium-signal-meter">
+                  <div
+                    className="premium-signal-fill blue"
+                    style={{
+                      width: `${Math.min(
+                        Number(ultraInsights.concentrationWatch?.weight || 0),
+                        100
+                      )}%`,
+                    }}
+                  />
+                </div>
+
                 {ultraInsights.concentrationWatch?.symbol && (
-                  <div className="ultra-card-actions">
+                  <div className="premium-ultra-actions-v3">
                     <button
                       type="button"
                       onClick={() =>
@@ -694,7 +766,6 @@ function PortfolioRiskAnalyzer({ setSelectedSymbol, setActivePage }) {
                     >
                       Compare
                     </button>
-
                     <button
                       type="button"
                       onClick={() =>
@@ -707,17 +778,35 @@ function PortfolioRiskAnalyzer({ setSelectedSymbol, setActivePage }) {
                 )}
               </div>
 
-              <div className="ultra-portfolio-card amber">
-                <span>Balance Target</span>
-                <strong>{ultraInsights.balanceTarget?.symbol || "—"}</strong>
-                <p>
+              <div className="premium-ultra-card-v3 balance-target">
+                <div className="premium-ultra-card-head-v3">
+                  <span className="premium-ultra-pill-v3 amber">
+                    Balance Target
+                  </span>
+                  <span className="premium-ultra-mini-icon">◎</span>
+                </div>
+
+                <div className="premium-ultra-symbol-v3">
+                  {ultraInsights.balanceTarget?.symbol || "—"}
+                </div>
+
+                <p className="premium-ultra-copy-v3">
                   {ultraInsights.balanceTarget
                     ? "Relatively underweighted compared to its current strength."
                     : "No clear balance target yet."}
                 </p>
 
+                <div className="premium-signal-meter">
+                  <div
+                    className="premium-signal-fill amber"
+                    style={{
+                      width: ultraInsights.balanceTarget ? "54%" : "14%",
+                    }}
+                  />
+                </div>
+
                 {ultraInsights.balanceTarget?.symbol && (
-                  <div className="ultra-card-actions">
+                  <div className="premium-ultra-actions-v3">
                     <button
                       type="button"
                       onClick={() =>
@@ -726,7 +815,6 @@ function PortfolioRiskAnalyzer({ setSelectedSymbol, setActivePage }) {
                     >
                       + Watch
                     </button>
-
                     <button
                       type="button"
                       onClick={() =>
@@ -739,10 +827,19 @@ function PortfolioRiskAnalyzer({ setSelectedSymbol, setActivePage }) {
                 )}
               </div>
 
-              <div className="ultra-portfolio-card red">
-                <span>Recovery Candidate</span>
-                <strong>{ultraInsights.recoveryCandidate?.symbol || "—"}</strong>
-                <p>
+              <div className="premium-ultra-card-v3 recovery">
+                <div className="premium-ultra-card-head-v3">
+                  <span className="premium-ultra-pill-v3 red">
+                    Recovery Candidate
+                  </span>
+                  <span className="premium-ultra-mini-icon">↺</span>
+                </div>
+
+                <div className="premium-ultra-symbol-v3">
+                  {ultraInsights.recoveryCandidate?.symbol || "—"}
+                </div>
+
+                <p className="premium-ultra-copy-v3">
                   {ultraInsights.recoveryCandidate
                     ? `Return ${formatPercent(
                         ultraInsights.recoveryCandidate.return_percent
@@ -750,8 +847,24 @@ function PortfolioRiskAnalyzer({ setSelectedSymbol, setActivePage }) {
                     : "No major laggard in the current portfolio."}
                 </p>
 
+                <div className="premium-signal-meter">
+                  <div
+                    className="premium-signal-fill red"
+                    style={{
+                      width: `${Math.min(
+                        Math.abs(
+                          Number(
+                            ultraInsights.recoveryCandidate?.return_percent || 0
+                          )
+                        ),
+                        100
+                      )}%`,
+                    }}
+                  />
+                </div>
+
                 {ultraInsights.recoveryCandidate?.symbol && (
-                  <div className="ultra-card-actions">
+                  <div className="premium-ultra-actions-v3">
                     <button
                       type="button"
                       onClick={() =>
@@ -762,7 +875,6 @@ function PortfolioRiskAnalyzer({ setSelectedSymbol, setActivePage }) {
                     >
                       + Watch
                     </button>
-
                     <button
                       type="button"
                       onClick={() =>
@@ -776,129 +888,89 @@ function PortfolioRiskAnalyzer({ setSelectedSymbol, setActivePage }) {
               </div>
             </div>
 
-            <div className="ultra-portfolio-guidance">
-              <div className="ultra-guidance-item">
-                <span className="ultra-guidance-label">Trim Candidate</span>
-                <p>
-                  {ultraInsights.concentrationWatch
-                    ? `${ultraInsights.concentrationWatch.symbol} is your largest weight. If concentration risk rises further, this is the first place to review.`
-                    : "Trim guidance will appear once positions are loaded."}
-                </p>
+            <div className="premium-guidance-board-v3">
+              <div className="premium-guidance-board-header">
+                <span className="premium-guidance-board-kicker">
+                  Action Notes
+                </span>
+                <span className="premium-guidance-board-chip">
+                  Live Guidance
+                </span>
               </div>
 
-              <div className="ultra-guidance-item">
-                <span className="ultra-guidance-label">Add Candidate</span>
-                <p>
-                  {ultraInsights.balanceTarget
-                    ? `${ultraInsights.balanceTarget.symbol} looks like a cleaner add candidate because it is not dominating the portfolio yet.`
-                    : "Add guidance will appear once balance opportunities are detected."}
-                </p>
-              </div>
+              <div className="premium-guidance-grid-v3">
+                <div className="premium-guidance-card-v3">
+                  <span className="premium-guidance-pill-v3 trim">
+                    Trim Candidate
+                  </span>
+                  <p>
+                    {ultraInsights.concentrationWatch
+                      ? `${ultraInsights.concentrationWatch.symbol} is your largest weight. If concentration risk rises further, this is the first place to review.`
+                      : "Trim guidance will appear once positions are loaded."}
+                  </p>
+                </div>
 
-              <div className="ultra-guidance-item">
-                <span className="ultra-guidance-label">Sector Pressure</span>
-                <p>
-                  {ultraInsights.hottestSector
-                    ? `${ultraInsights.hottestSector[0]} currently leads your exposure at ${formatPercent(
-                        ultraInsights.hottestSector[1]
-                      )}.`
-                    : "Sector pressure data will appear once exposure is available."}
-                </p>
+                <div className="premium-guidance-card-v3">
+                  <span className="premium-guidance-pill-v3 add">
+                    Add Candidate
+                  </span>
+                  <p>
+                    {ultraInsights.balanceTarget
+                      ? `${ultraInsights.balanceTarget.symbol} looks like a cleaner add candidate because it is not dominating the portfolio yet.`
+                      : "Add guidance will appear once balance opportunities are detected."}
+                  </p>
+                </div>
+
+                <div className="premium-guidance-card-v3">
+                  <span className="premium-guidance-pill-v3 sector">
+                    Sector Pressure
+                  </span>
+                  <p>
+                    {ultraInsights.hottestSector
+                      ? `${ultraInsights.hottestSector[0]} currently leads your exposure at ${formatPercent(
+                          ultraInsights.hottestSector[1]
+                        )}.`
+                      : "Sector pressure data will appear once exposure is available."}
+                  </p>
+                </div>
               </div>
             </div>
-          </section>
+          </div>
+        </section>
+      )}
 
+      {!!overviewPositions.length && !loading && !error && data && (
+        <section className="portfolio-flow-section portfolio-flow-section-rebalance">
+          {isProUser ? (
+            <PortfolioRebalancePanel
+              recommendations={data?.recommendations || []}
+              portfolioValue={data?.total_value || 0}
+            />
+          ) : (
+            <SectionCard
+              title="AI Rebalancing"
+              subtitle="Exact buy and sell suggestions with FirePulse Pro"
+              className="premium-lock-card"
+              actions={<AppButton onClick={onToggleProMode}>Unlock Pro</AppButton>}
+            >
+              <div className="locked-feature">
+                <h3>🔒 AI Rebalancing</h3>
+                <p>Get exact buy/sell suggestions with Pro.</p>
+              </div>
+            </SectionCard>
+          )}
+        </section>
+      )}
+
+      {!!overviewPositions.length && !loading && !error && data && (
+        <section className="portfolio-flow-section portfolio-flow-section-holdings">
           <PortfolioHoldingsTable
             holdings={data.holdings}
             getHoldingAction={getHoldingAction}
           />
-
-          <div className="portfolio-insights-card premium-portfolio-insights-card">
-            <div className="portfolio-insights-header">
-              <div>
-                <p className="section-kicker">Risk & Opportunity Map</p>
-                <h3>Portfolio Insight Board</h3>
-                <p className="chart-subtitle">
-                  A focused view of sector concentration, risk pressure, and
-                  upside opportunities
-                </p>
-              </div>
-            </div>
-
-            {data?.sector_exposure &&
-              Object.keys(data.sector_exposure).length > 0 && (
-                <div className="portfolio-insight-exposure-block">
-                  <div className="portfolio-insight-exposure-head">
-                    <span className="portfolio-insight-section-label">
-                      Sector Exposure
-                    </span>
-                  </div>
-
-                  <div className="portfolio-chip-wrap premium-portfolio-chip-wrap">
-                    {Object.entries(data.sector_exposure).map(
-                      ([sector, weight], index) => (
-                        <span
-                          key={index}
-                          className="portfolio-chip portfolio-chip-animated premium-portfolio-chip"
-                          style={{ animationDelay: `${index * 0.2}s` }}
-                        >
-                          {sector}: {formatPercent(weight)}
-                        </span>
-                      )
-                    )}
-                  </div>
-                </div>
-              )}
-
-            <div className="portfolio-insight-grid">
-              {!!data?.top_risks?.length && (
-                <div className="portfolio-insight-column premium-risk-column">
-                  <div className="portfolio-insight-column-head">
-                    <span className="portfolio-insight-icon risk-icon">●</span>
-                    <h3>Top Risks</h3>
-                  </div>
-
-                  <ul className="portfolio-warning-list premium-warning-list">
-                    {data.top_risks.map((risk, index) => (
-                      <li
-                        key={index}
-                        className="premium-insight-item premium-risk-item"
-                        style={{ animationDelay: `${index * 0.12}s` }}
-                      >
-                        {risk}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {!!data?.top_opportunities?.length && (
-                <div className="portfolio-insight-column premium-opportunity-column">
-                  <div className="portfolio-insight-column-head">
-                    <span className="portfolio-insight-icon opportunity-icon">
-                      ●
-                    </span>
-                    <h3>Top Opportunities</h3>
-                  </div>
-
-                  <ul className="portfolio-warning-list premium-warning-list">
-                    {data.top_opportunities.map((item, index) => (
-                      <li
-                        key={index}
-                        className="premium-insight-item premium-opportunity-item"
-                        style={{ animationDelay: `${index * 0.12 + 0.08}s` }}
-                      >
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          </div>
-        </>
+        </section>
       )}
-    </section>
+    </div>
   );
 }
 

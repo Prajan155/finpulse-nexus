@@ -16,7 +16,7 @@ function getSummaryItems(data) {
           ? "positive"
           : "neutral",
       title: "Risk Profile",
-      line: `Your portfolio currently reflects ${riskLevel} risk.`,
+      line: `Your portfolio currently reflects ${riskLevel} risk exposure.`,
     });
   }
 
@@ -31,7 +31,7 @@ function getSummaryItems(data) {
       key: "sector",
       tone: topWeight >= 40 ? "alert" : "neutral",
       title: "Sector Concentration",
-      line: `${topSector} dominates your allocation at ${topWeight.toFixed(1)}%.`,
+      line: `${topSector} is leading your allocation at ${topWeight.toFixed(1)}%.`,
     });
   }
 
@@ -42,21 +42,21 @@ function getSummaryItems(data) {
         key: "diversification",
         tone: "positive",
         title: "Diversification",
-        line: "Diversification is strong and well balanced.",
+        line: "Diversification is strong and absorbing risk well.",
       });
     } else if (diversificationScore >= 0.4) {
       items.push({
         key: "diversification",
         tone: "neutral",
         title: "Diversification",
-        line: "Diversification is moderate — could be improved.",
+        line: "Diversification is moderate and could be strengthened.",
       });
     } else {
       items.push({
         key: "diversification",
         tone: "alert",
         title: "Diversification",
-        line: "High concentration risk detected.",
+        line: "Concentration risk is elevated across the portfolio.",
       });
     }
   }
@@ -68,21 +68,21 @@ function getSummaryItems(data) {
         key: "performance",
         tone: "positive",
         title: "Performance",
-        line: "Portfolio performance is strong.",
+        line: "Portfolio performance is strong with constructive momentum.",
       });
     } else if (totalReturn > 0) {
       items.push({
         key: "performance",
         tone: "neutral",
         title: "Performance",
-        line: "Portfolio is slightly profitable.",
+        line: "Portfolio is in profit, but upside remains moderate.",
       });
     } else {
       items.push({
         key: "performance",
         tone: "alert",
         title: "Performance",
-        line: "Portfolio is currently underperforming.",
+        line: "Portfolio is currently underperforming deployed capital.",
       });
     }
   }
@@ -113,7 +113,7 @@ function getAvatarMode(data, activeItem) {
 
 function getFirePulseMessage(activeItem, data) {
   if (!activeItem) {
-    return "FirePulse is scanning your portfolio for risk, concentration, and performance signals.";
+    return "FirePulse is scanning your portfolio for performance, concentration, and risk signals.";
   }
 
   const totalReturn = Number(data?.total_return_percent);
@@ -123,49 +123,69 @@ function getFirePulseMessage(activeItem, data) {
   switch (activeItem.key) {
     case "risk":
       if (riskLevel === "low") {
-        return "FirePulse says the current setup looks controlled. Risk is staying at a manageable level.";
+        return "FirePulse sees a controlled setup right now. Risk is staying within a healthier operating range.";
       }
       if (riskLevel === "high") {
-        return "FirePulse says exposure is heating up. Consider trimming volatility before it spreads across the portfolio.";
+        return "FirePulse sees elevated exposure building up. Trimming volatility could reduce portfolio stress before it spreads.";
       }
-      return "FirePulse says risk is balanced for now, but a few positions may still need closer monitoring.";
+      return "FirePulse sees balanced risk for now, but a few positions may still deserve closer monitoring.";
 
     case "sector":
-      return "FirePulse says your portfolio is leaning heavily into one sector. That can amplify upside, but it also increases concentration risk.";
+      return "FirePulse sees a meaningful tilt toward one sector. That can help upside when trends work, but it also amplifies concentration risk.";
 
     case "diversification":
       if (diversificationScore >= 0.65) {
-        return "FirePulse says diversification is working in your favor. Your portfolio has better shock absorption right now.";
+        return "FirePulse sees strong diversification. The portfolio should be better positioned to absorb shocks across individual holdings.";
       }
       if (diversificationScore >= 0.4) {
-        return "FirePulse says the portfolio is moderately diversified, but adding variety could improve stability.";
+        return "FirePulse sees moderate diversification. A wider spread of conviction could improve resilience without diluting quality.";
       }
-      return "FirePulse says concentration is too high. One weak area can now impact the whole portfolio too quickly.";
+      return "FirePulse sees concentration getting too high. A weak pocket of the portfolio can now affect the whole structure too quickly.";
 
     case "performance":
       if (totalReturn > 10) {
-        return "FirePulse says momentum is strong. Protect gains, but let winners breathe while trend quality stays healthy.";
+        return "FirePulse sees strong momentum in the portfolio. Protect gains where needed, but let higher-quality winners keep working.";
       }
       if (totalReturn > 0) {
-        return "FirePulse says you are in positive territory, but the edge is still modest. Stay selective with new additions.";
+        return "FirePulse sees positive returns, though the edge is still modest. New additions should remain selective and disciplined.";
       }
-      return "FirePulse says returns are under pressure. This is the right time to review laggards and rebalance conviction.";
+      return "FirePulse sees returns under pressure. This is a good moment to review laggards, trim weaker conviction, and rebalance where needed.";
 
     default:
       return "FirePulse is tracking the latest portfolio signal.";
   }
 }
 
+function getBarWidth(item, data) {
+  if (!item) return "40%";
+
+  const sectorExposure = data?.sector_exposure || {};
+  const sectorEntries = Object.entries(sectorExposure).sort((a, b) => b[1] - a[1]);
+  const topSectorWeight = Number(sectorEntries?.[0]?.[1] || 0);
+
+  switch (item.key) {
+    case "risk":
+      return `${Math.min(Math.max((Number(data?.risk_score) || 0) * 100, 8), 100)}%`;
+    case "sector":
+      return `${Math.min(Math.max(topSectorWeight, 10), 100)}%`;
+    case "diversification":
+      return `${Math.min(Math.max((Number(data?.diversification_score) || 0) * 100, 8), 100)}%`;
+    case "performance":
+      return `${Math.min(Math.max(Math.abs(Number(data?.total_return_percent) || 0), 8), 100)}%`;
+    default:
+      return "40%";
+  }
+}
+
 function FirePulseAvatar({ mode, pulse = false }) {
   return (
     <div
-      className={`firepulse-avatar-shell firepulse-avatar-${mode} ${
-        pulse ? "firepulse-avatar-pulse" : ""
+      className={`firepulse-orb-shell firepulse-orb-${mode} ${
+        pulse ? "firepulse-orb-pulse" : ""
       }`}
     >
-      <div className="firepulse-avatar-body">
-        <div className="firepulse-avatar-core">◉</div>
-        <div className="firepulse-avatar-ring" />
+      <div className="firepulse-orb-core">
+        <span className="firepulse-flame">🔥</span>
       </div>
     </div>
   );
@@ -185,7 +205,7 @@ function PortfolioAISummary({ data }) {
 
     const timer = window.setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % items.length);
-    }, 3200);
+    }, 3400);
 
     return () => window.clearInterval(timer);
   }, [items.length, isPaused]);
@@ -200,34 +220,34 @@ function PortfolioAISummary({ data }) {
   if (!items.length) return null;
 
   return (
-    <section className="section-card portfolio-ai-card premium-ai-card interactive-ai-card">
-      <div className="portfolio-ai-header premium-ai-header">
+    <section className="section-card portfolio-ai-card premium-ai-card v2-ai-card portfolio-ai-card-v3">
+      <div className="ai-header-v3 portfolio-ai-header-v3">
         <div className="portfolio-ai-avatar-block interactive-firepulse-block">
           <FirePulseAvatar mode={mode} pulse />
         </div>
 
-        <div className="portfolio-ai-title-group">
-          <p className="section-kicker">FirePulse AI</p>
-          <h3>AI Portfolio Insights</h3>
-          <p className="chart-subtitle">
-            Real-time intelligence on risk, diversification, and performance signals
+        <div className="portfolio-ai-title-wrap">
+          <p className="section-kicker firepulse-kicker">FirePulse AI</p>
+          <h3 className="firepulse-title">Portfolio Intelligence</h3>
+          <p className="ai-sub">
+            Real-time guidance on risk, diversification, and portfolio momentum
           </p>
         </div>
       </div>
 
-      <div className="portfolio-ai-live-panel">
-        <div className="portfolio-ai-live-head">
-          <span className="portfolio-ai-live-badge">Live Read</span>
-          <span className="portfolio-ai-live-topic">
+      <div className="ai-live-box-v3 portfolio-ai-live-box-v3">
+        <div className="ai-live-top">
+          <span className="ai-live-badge">Live Insight</span>
+          <span className="ai-live-topic">
             {activeItem?.title || "Portfolio Scan"}
           </span>
         </div>
 
-        <p className="portfolio-ai-live-message">{firePulseMessage}</p>
+        <p className="ai-live-message">{firePulseMessage}</p>
       </div>
 
       <div
-        className="portfolio-ai-grid"
+        className="ai-grid-v2 portfolio-ai-grid-v3"
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
       >
@@ -238,19 +258,24 @@ function PortfolioAISummary({ data }) {
             <button
               key={item.key}
               type="button"
-              className={`portfolio-ai-insight-card interactive-insight-card ${
-                isActive ? "active" : ""
-              } ${item.tone}`}
+              className={`ai-card-v2 portfolio-ai-signal-card ${item.tone} ${isActive ? "active" : ""}`}
               onClick={() => setActiveIndex(i)}
             >
-              <div className="portfolio-ai-insight-icon">{isActive ? "◉" : "⚡"}</div>
-
-              <div className="portfolio-ai-insight-copy">
-                <span className="portfolio-ai-insight-title">{item.title}</span>
-                <p>{item.line}</p>
+              <div className="ai-card-header">
+                <span className="ai-icon">{isActive ? "◉" : "⚡"}</span>
+                <span className="ai-title">{item.title}</span>
               </div>
 
-              {isActive && <span className="portfolio-ai-active-dot" />}
+              <p className="ai-line">{item.line}</p>
+
+              <div className="ai-bar">
+                <div
+                  className="ai-bar-fill"
+                  style={{ width: getBarWidth(item, data) }}
+                />
+              </div>
+
+              {isActive && <span className="ai-active-dot" />}
             </button>
           );
         })}

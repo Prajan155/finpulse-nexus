@@ -15,17 +15,16 @@ function formatCurrency(value) {
 
 function getActionClass(action) {
   const value = String(action || "").toUpperCase();
-
-  if (value === "BUY" || value === "ADD") return "rebalance-action-positive";
-  if (value === "SELL" || value === "TRIM") return "rebalance-action-negative";
-  return "rebalance-action-neutral";
+  if (value === "BUY" || value === "ADD") return "positive";
+  if (value === "SELL" || value === "TRIM") return "negative";
+  return "neutral";
 }
 
 function getShiftLabel(currentWeight, targetWeight) {
   const diff = Number(targetWeight) - Number(currentWeight);
   if (Number.isNaN(diff)) return "—";
-  if (diff > 0.001) return `↑ ${Math.abs(diff * 100).toFixed(2)}%`;
-  if (diff < -0.001) return `↓ ${Math.abs(diff * 100).toFixed(2)}%`;
+  if (diff > 0.001) return `↑ ${(diff * 100).toFixed(2)}%`;
+  if (diff < -0.001) return `↓ ${(Math.abs(diff) * 100).toFixed(2)}%`;
   return "No change";
 }
 
@@ -33,18 +32,8 @@ function getRebalanceAmount(currentWeight, targetWeight, portfolioValue) {
   const current = Number(currentWeight);
   const target = Number(targetWeight);
   const total = Number(portfolioValue);
-
   if ([current, target, total].some(Number.isNaN)) return null;
-
   return (target - current) * total;
-}
-
-function getShiftTone(currentWeight, targetWeight) {
-  const diff = Number(targetWeight) - Number(currentWeight);
-  if (Number.isNaN(diff)) return "rebalance-shift-neutral";
-  if (diff > 0.001) return "rebalance-shift-positive";
-  if (diff < -0.001) return "rebalance-shift-negative";
-  return "rebalance-shift-neutral";
 }
 
 function PortfolioRebalancePanel({ recommendations, portfolioValue = 0 }) {
@@ -53,116 +42,107 @@ function PortfolioRebalancePanel({ recommendations, portfolioValue = 0 }) {
   }
 
   return (
-    <section className="section-card portfolio-rebalance-card premium-rebalance-card">
-      <div className="portfolio-risk-header premium-rebalance-header">
+    <section className="section-card premium-rebalance-command-card">
+      <div className="premium-rebalance-header-v3">
         <div>
-          <p className="section-kicker">Rebalancing Engine</p>
-          <h2>Target vs Current Allocation</h2>
+          <p className="section-kicker firepulse-kicker">Rebalancing Engine</p>
+          <h2 className="firepulse-title">Target vs Current Allocation</h2>
           <p className="chart-subtitle">
-            Suggested portfolio rebalancing based on score, confidence, and diversification
+            Actionable buy, trim, and hold suggestions based on score,
+            confidence, and diversification pressure
           </p>
         </div>
       </div>
 
-      <div className="portfolio-rebalance-list premium-rebalance-list">
+      <div className="premium-rebalance-banner">
+        <span className="premium-rebalance-banner-chip">⚡ FirePulse Pro</span>
+        <span className="premium-rebalance-banner-text">
+          Rebalancing is strongest when it reduces concentration without killing momentum.
+        </span>
+      </div>
+
+      <div className="premium-rebalance-grid-v3">
         {recommendations.map((item, index) => {
           const current = Number(item.current_weight) || 0;
           const target = Number(item.target_weight) || 0;
-          const rebalanceAmount = getRebalanceAmount(current, target, portfolioValue);
-          const shiftLabel = getShiftLabel(current, target);
+          const amount = getRebalanceAmount(current, target, portfolioValue);
+          const shift = getShiftLabel(current, target);
+          const tone = getActionClass(item.action);
 
           return (
-            <div
-              key={`${item.symbol}-${index}`}
-              className="portfolio-rebalance-item premium-rebalance-item"
-            >
-              <div className="portfolio-rebalance-top premium-rebalance-top">
-                <div className="portfolio-rebalance-symbol-group">
-                  <div className="portfolio-rebalance-symbol-stack">
-                    <span className="portfolio-rebalance-symbol">{item.symbol}</span>
-                    <span
-                      className={`portfolio-rebalance-action premium-rebalance-action ${getActionClass(
-                        item.action
-                      )}`}
-                    >
+            <div key={index} className={`premium-rebalance-card-v3 ${tone}`}>
+              <div className="premium-rebalance-top-v3">
+                <div className="rebalance-symbol-stack">
+                  <span className="rebalance-symbol-icon">🔥</span>
+                  <div>
+                    <span className="rebalance-symbol">{item.symbol}</span>
+                    <span className={`rebalance-action ${tone}`}>
                       {item.action}
                     </span>
                   </div>
                 </div>
 
-                <div
-                  className={`portfolio-rebalance-shift premium-rebalance-shift ${getShiftTone(
-                    current,
-                    target
-                  )}`}
-                >
-                  {shiftLabel}
-                </div>
+                <span className={`rebalance-shift ${tone}`}>{shift}</span>
               </div>
 
-              <div className="portfolio-rebalance-values premium-rebalance-values">
-                <div className="portfolio-rebalance-value-card">
-                  <span className="portfolio-rebalance-value-label">Current</span>
+              <div className="premium-rebalance-weight-compare">
+                <div className="rebalance-weight-box">
+                  <span>Current</span>
                   <strong>{formatPercent(current)}</strong>
                 </div>
 
-                <div className="portfolio-rebalance-value-card">
-                  <span className="portfolio-rebalance-value-label">Target</span>
+                <div className="rebalance-weight-arrow">→</div>
+
+                <div className="rebalance-weight-box target">
+                  <span>Target</span>
                   <strong>{formatPercent(target)}</strong>
                 </div>
+              </div>
 
-                <div className="portfolio-rebalance-value-card portfolio-rebalance-value-card-highlight">
-                  <span className="portfolio-rebalance-value-label">Suggested Amount</span>
+              <div className="premium-rebalance-bars-v3">
+                <div className="premium-rebalance-bar-block">
+                  <div className="premium-rebalance-bar-label">
+                    <span>Current Weight</span>
+                    <strong>{formatPercent(current)}</strong>
+                  </div>
+                  <div className="bar-track">
+                    <div
+                      className="bar current"
+                      style={{ width: `${current * 100}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div className="premium-rebalance-bar-block">
+                  <div className="premium-rebalance-bar-label">
+                    <span>Target Weight</span>
+                    <strong>{formatPercent(target)}</strong>
+                  </div>
+                  <div className="bar-track">
+                    <div
+                      className="bar target"
+                      style={{ width: `${target * 100}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="premium-rebalance-amount-v3">
+                <div>
+                  <span>Suggested Capital Shift</span>
                   <strong>
-                    {rebalanceAmount === null
-                      ? "N/A"
-                      : formatCurrency(Math.abs(rebalanceAmount))}
+                    {amount === null ? "N/A" : formatCurrency(Math.abs(amount))}
                   </strong>
-                  <span className="portfolio-rebalance-amount-tag">
-                    {rebalanceAmount > 0
-                      ? "Buy"
-                      : rebalanceAmount < 0
-                      ? "Sell"
-                      : "Hold"}
-                  </span>
                 </div>
+
+                <span className={`amount-tag ${tone}`}>
+                  {amount > 0 ? "BUY" : amount < 0 ? "SELL" : "HOLD"}
+                </span>
               </div>
 
-              <div className="portfolio-rebalance-bars premium-rebalance-bars">
-                <div className="portfolio-rebalance-bar-group">
-                  <div className="portfolio-rebalance-bar-head">
-                    <span className="portfolio-rebalance-bar-label">Current</span>
-                    <span className="portfolio-rebalance-bar-value">
-                      {formatPercent(current)}
-                    </span>
-                  </div>
-                  <div className="portfolio-rebalance-bar-track">
-                    <div
-                      className="portfolio-rebalance-bar portfolio-rebalance-bar-current"
-                      style={{ width: `${Math.max(0, Math.min(current * 100, 100))}%` }}
-                    />
-                  </div>
-                </div>
-
-                <div className="portfolio-rebalance-bar-group">
-                  <div className="portfolio-rebalance-bar-head">
-                    <span className="portfolio-rebalance-bar-label">Target</span>
-                    <span className="portfolio-rebalance-bar-value">
-                      {formatPercent(target)}
-                    </span>
-                  </div>
-                  <div className="portfolio-rebalance-bar-track">
-                    <div
-                      className="portfolio-rebalance-bar portfolio-rebalance-bar-target"
-                      style={{ width: `${Math.max(0, Math.min(target * 100, 100))}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="portfolio-rebalance-reason-wrap">
-                <span className="portfolio-rebalance-reason-kicker">Why this move</span>
-                <p className="portfolio-rebalance-reason">{item.reason}</p>
+              <div className="premium-rebalance-reason-box-v3">
+                <span>Why this move</span>
+                <p>{item.reason}</p>
               </div>
             </div>
           );

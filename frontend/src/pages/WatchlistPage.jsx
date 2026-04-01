@@ -1,3 +1,4 @@
+// WatchlistPage.jsx
 import { useCallback, useEffect, useMemo, useState } from "react";
 import useWatchlist from "../hooks/useWatchlist";
 import usePortfolioOverview from "../hooks/usePortfolioOverview";
@@ -266,11 +267,21 @@ function WatchlistPage({ setSelectedSymbol, setActivePage }) {
             return {
               ...item,
               symbol: normalizeSymbol(item.symbol),
-              name: quote?.name || quote?.companyName || "",
-              price: quote?.price,
-              change: quote?.change,
-              changePercent: quote?.changePercent,
-              recommendation: rec?.label || rec?.recommendation || "WATCH",
+              name:
+                quote?.name ||
+                quote?.companyName ||
+                quote?.longName ||
+                "",
+              price:
+                quote?.price ?? null,
+              change:
+                quote?.change ?? null,
+              changePercent:
+                quote?.changePercent ?? null,
+              recommendation:
+                rec?.label ||
+                rec?.recommendation ||
+                "WATCH",
               score:
                 rec?.score ??
                 rec?.composite_score ??
@@ -361,22 +372,97 @@ function WatchlistPage({ setSelectedSymbol, setActivePage }) {
 
   return (
     <div className="watchlist-page premium-watchlist-page">
-      <section className="page-header premium-page-header">
-        <div>
-          <p className="dashboard-kicker">WATCHLIST INTELLIGENCE</p>
-          <h1 className="page-title">Your Watchlist</h1>
-          <p className="page-subtitle">
+      <section
+        className="page-header premium-page-header"
+        style={{
+          position: "relative",
+          overflow: "hidden",
+          borderRadius: 30,
+          border: "1px solid rgba(96,165,250,0.14)",
+          background:
+            "linear-gradient(135deg, rgba(2,6,23,0.98), rgba(6,22,48,0.96) 55%, rgba(11,37,78,0.94))",
+          boxShadow:
+            "0 28px 80px rgba(0,0,0,0.24), inset 0 1px 0 rgba(255,255,255,0.04)",
+          padding: 30,
+          marginBottom: 20,
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            pointerEvents: "none",
+            background:
+              "radial-gradient(circle at 14% 18%, rgba(249,115,22,0.18), transparent 24%), radial-gradient(circle at 88% 12%, rgba(59,130,246,0.22), transparent 28%)",
+          }}
+        />
+
+        <div style={{ position: "relative", zIndex: 1 }}>
+          <p
+            className="dashboard-kicker"
+            style={{
+              margin: 0,
+              color: "#7dd3fc",
+              fontSize: 12,
+              fontWeight: 800,
+              letterSpacing: "0.16em",
+              textTransform: "uppercase",
+            }}
+          >
+            Watchlist Intelligence
+          </p>
+
+          <h1
+            className="page-title"
+            style={{
+              margin: "10px 0 0",
+              color: "#f8fafc",
+              fontSize: 48,
+              fontWeight: 800,
+              letterSpacing: "-0.05em",
+              lineHeight: 1,
+            }}
+          >
+            Your Watchlist
+          </h1>
+
+          <p
+            className="page-subtitle"
+            style={{
+              margin: "14px 0 0",
+              color: "rgba(226,232,240,0.82)",
+              fontSize: 18,
+              lineHeight: 1.7,
+              maxWidth: 920,
+            }}
+          >
             Portfolio-aware tracking, diversification signals, and AI-ranked ideas
           </p>
         </div>
       </section>
 
-      <section className="watchlist-page-stack">
+      <section
+        className="watchlist-page-stack"
+        style={{
+          display: "grid",
+          gap: 20,
+        }}
+      >
         <WatchlistHeader count={data.length} />
         <AddToWatchlistForm onAdd={addSymbol} />
 
         {(loading || enriching) && (
-          <div className="watchlist-loading-shell">
+          <div
+            className="watchlist-loading-shell"
+            style={{
+              padding: 28,
+              borderRadius: 24,
+              border: "1px solid rgba(148,163,184,0.12)",
+              background:
+                "linear-gradient(135deg, rgba(2,6,23,0.92), rgba(15,23,42,0.92))",
+              boxShadow: "0 22px 50px rgba(0,0,0,0.2)",
+            }}
+          >
             <LoadingSpinner text="Loading watchlist..." />
           </div>
         )}
@@ -387,16 +473,24 @@ function WatchlistPage({ setSelectedSymbol, setActivePage }) {
 
         {!loading && data.length > 0 ? (
           <>
-            <FirePulsePanel
-              title="FirePulse Decision Engine"
-              subtitle="Portfolio-aware watchlist intelligence"
-              summary={{
-                best: intelligenceSummary.bestDiversifier,
-                risk: intelligenceSummary.overlapRisk,
-                top: intelligenceSummary.strongAdd,
-                avoid: intelligenceSummary.avoid,
+            <div
+              style={{
+                borderRadius: 30,
+                overflow: "hidden",
+                boxShadow: "0 26px 70px rgba(0,0,0,0.22)",
               }}
-            />
+            >
+              <FirePulsePanel
+                title="FirePulse Decision Engine"
+                subtitle="Portfolio-aware watchlist intelligence"
+                summary={{
+                  best: intelligenceSummary.bestDiversifier,
+                  risk: intelligenceSummary.overlapRisk,
+                  top: intelligenceSummary.strongAdd,
+                  avoid: intelligenceSummary.avoid,
+                }}
+              />
+            </div>
 
             <WatchlistGrid
               items={finalItems}

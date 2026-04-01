@@ -1,12 +1,25 @@
 function formatMetricValue(metric, value) {
-  if (value == null) return "N/A";
+  const num = Number(value);
 
-  const percentMetrics = ["dividend_yield", "roe", "revenue_growth", "profit_margin", "change_percent"];
-  if (percentMetrics.includes(metric)) return `${Number(value).toFixed(2)}%`;
+  if (value == null || !Number.isFinite(num)) return "N/A";
 
-  if (["market_cap"].includes(metric)) return Number(value).toLocaleString();
+  const percentMetrics = [
+    "dividend_yield",
+    "roe",
+    "revenue_growth",
+    "profit_margin",
+    "change_percent",
+  ];
 
-  return Number(value).toFixed(2);
+  if (percentMetrics.includes(metric)) {
+    return `${num.toFixed(2)}%`;
+  }
+
+  if (metric === "market_cap") {
+    return num.toLocaleString();
+  }
+
+  return num.toFixed(2);
 }
 
 const METRICS = [
@@ -60,11 +73,11 @@ function CompareMetricsTable({ companies = [], metricWinners = {} }) {
                   return (
                     <td
                       key={`${metric.key}-${company.symbol}`}
-                      className={`metric-value-cell ${isWinner ? "winner-cell compact-winner-cell" : ""}`}
+                      className={`metric-value-cell ${isWinner ? "winner-cell glow-winner" : ""}`}
                     >
                       <div className="metric-value-content compact-value-content">
                         <span>{formatMetricValue(metric.key, company[metric.key])}</span>
-                        {isWinner ? <span className="metric-crown">Best</span> : null}
+                        {isWinner ? <span className="metric-crown">👑 Best</span> : null}
                       </div>
                     </td>
                   );
