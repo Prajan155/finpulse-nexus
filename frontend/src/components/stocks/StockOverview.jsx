@@ -1,14 +1,35 @@
 import { useEffect, useMemo, useState } from "react";
-import axios from "axios";
+import apiRequest from "../../api/client";
 import LoadingSpinner from "../common/LoadingSpinner";
 import ErrorMessage from "../common/ErrorMessage";
 import { formatCurrency } from "../../utils/currency";
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+function toNumber(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const num = Number(value);
+  return Number.isFinite(num) ? num : null;
+}
+
+function pickNumber(...values) {
+  for (const value of values) {
+    const num = toNumber(value);
+    if (num !== null) return num;
+  }
+  return null;
+}
+
+function pickText(...values) {
+  for (const value of values) {
+    if (value === null || value === undefined) continue;
+    const text = String(value).trim();
+    if (text) return text;
+  }
+  return null;
+}
 
 function formatMarketCap(value) {
-  const num = Number(value);
-  if (Number.isNaN(num) || num <= 0) return "N/A";
+  const num = toNumber(value);
+  if (num === null || num <= 0) return "N/A";
   if (num >= 1e12) return `${(num / 1e12).toFixed(2)}T`;
   if (num >= 1e9) return `${(num / 1e9).toFixed(2)}B`;
   if (num >= 1e6) return `${(num / 1e6).toFixed(2)}M`;
@@ -16,36 +37,36 @@ function formatMarketCap(value) {
 }
 
 function formatNumber(value) {
-  const num = Number(value);
-  if (Number.isNaN(num)) return "N/A";
+  const num = toNumber(value);
+  if (num === null) return "N/A";
   return num.toFixed(2);
 }
 
 function formatPercent(value) {
-  const num = Number(value);
-  if (Number.isNaN(num)) return "N/A";
+  const num = toNumber(value);
+  if (num === null) return "N/A";
   return `${num.toFixed(2)}%`;
 }
 
 function getStrengthLabel(roe) {
-  const value = Number(roe);
-  if (Number.isNaN(value)) return { text: "undetermined", tone: "neutral" };
+  const value = toNumber(roe);
+  if (value === null) return { text: "undetermined", tone: "neutral" };
   if (value > 15) return { text: "strong", tone: "positive" };
   if (value > 8) return { text: "moderate", tone: "neutral" };
   return { text: "weak", tone: "negative" };
 }
 
 function getLeverageLabel(debtToEquity) {
-  const value = Number(debtToEquity);
-  if (Number.isNaN(value)) return { text: "undetermined", tone: "neutral" };
+  const value = toNumber(debtToEquity);
+  if (value === null) return { text: "undetermined", tone: "neutral" };
   if (value < 1) return { text: "low", tone: "positive" };
   if (value < 2) return { text: "manageable", tone: "neutral" };
   return { text: "elevated", tone: "negative" };
 }
 
 function getEfficiencyLabel(profitMargin) {
-  const value = Number(profitMargin);
-  if (Number.isNaN(value)) return { text: "undetermined", tone: "neutral" };
+  const value = toNumber(profitMargin);
+  if (value === null) return { text: "undetermined", tone: "neutral" };
   if (value > 15) return { text: "healthy", tone: "positive" };
   if (value > 8) return { text: "stable", tone: "neutral" };
   return { text: "thin", tone: "negative" };
@@ -53,7 +74,7 @@ function getEfficiencyLabel(profitMargin) {
 
 function getSummaryConfidence(roe, debtToEquity, profitMargin) {
   const count = [roe, debtToEquity, profitMargin].filter(
-    (value) => !Number.isNaN(Number(value))
+    (value) => toNumber(value) !== null
   ).length;
 
   if (count === 3) return "High confidence";
@@ -102,6 +123,149 @@ function OverviewMetric({ label, value, highlight = false, wide = false }) {
   );
 }
 
+function normalizeOverviewPayload(payload, symbol) {
+  const data = payload || {};
+  const quoteSource =
+    data.quote ||
+    data.quote_data ||
+    data.stock ||
+    data.price_data ||
+    {};
+
+  const ratiosSource =
+    data.ratios ||
+    data.ratio_data ||
+    data.metrics ||
+    {};
+
+  const profileSource =
+    data.profile ||
+    data.company_profile ||
+    data.company ||
+    {};
+
+  const overview = {
+    symbol: pickText(
+      data.symbol,
+      quoteSource.symbol,
+      profileSource.symbol,
+      symbol
+    ),
+    companyName: pickText(
+      quoteSource.name,
+      quoteSource.company_name,
+      quoteSource.longName,
+      quoteSource.shortName,
+      data.name,
+      profileSource.name,
+      symbol
+    ),
+    exchange: pickText(
+      quoteSource.exchange,
+      data.exchange,
+      profileSource.exchange
+    ),
+    market: pickText(
+      quoteSource.market,
+      data.market,
+      profileSource.market
+    ),
+    currency: pickText(
+      data.currency,
+      quoteSource.currency,
+      profileSource.currency,
+      symbol?.endsWith(".NS") ? "INR" : "USD"
+    ),
+    sector: pickText(
+      data.sector,
+      profileSource.sector
+    ),
+    industry: pickText(
+      data.industry,
+      profileSource.industry
+    ),
+    market_cap: pickNumber(
+      data.market_cap,
+      ratiosSource.market_cap,
+      profileSource.market_cap
+    ),
+    price: pickNumber(
+      quoteSource.price,
+      quoteSource.current_price,
+      data.price,
+      data.current_price
+    ),
+    ratios: {
+      pe_ttm: pickNumber(
+        ratiosSource.pe_ttm,
+        data.pe_ttm,
+        ratiosSource.pe_ratio,
+        data.pe_ratio
+      ),
+      pb: pickNumber(
+        ratiosSource.pb,
+        data.pb,
+        ratiosSource.price_to_book,
+        data.price_to_book
+      ),
+      ps_ttm: pickNumber(
+        ratiosSource.ps_ttm,
+        data.ps_ttm,
+        ratiosSource.ps,
+        data.ps
+      ),
+      dividend_yield: pickNumber(
+        ratiosSource.dividend_yield,
+        data.dividend_yield
+      ),
+      beta: pickNumber(
+        ratiosSource.beta,
+        data.beta
+      ),
+      profit_margin: pickNumber(
+        ratiosSource.profit_margin,
+        data.profit_margin,
+        ratiosSource.margin,
+        data.margin,
+        ratiosSource.net_margin,
+        data.net_margin
+      ),
+      operating_margin: pickNumber(
+        ratiosSource.operating_margin,
+        data.operating_margin
+      ),
+      roe: pickNumber(
+        ratiosSource.roe,
+        data.roe,
+        ratiosSource.return_on_equity,
+        data.return_on_equity
+      ),
+      roa: pickNumber(
+        ratiosSource.roa,
+        data.roa,
+        ratiosSource.return_on_assets,
+        data.return_on_assets
+      ),
+      debt_to_equity: pickNumber(
+        ratiosSource.debt_to_equity,
+        data.debt_to_equity,
+        ratiosSource.de_ratio,
+        data.de_ratio
+      ),
+      current_ratio: pickNumber(
+        ratiosSource.current_ratio,
+        data.current_ratio
+      ),
+      quick_ratio: pickNumber(
+        ratiosSource.quick_ratio,
+        data.quick_ratio
+      ),
+    },
+  };
+
+  return overview;
+}
+
 function StockOverview({ symbol }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -115,29 +279,30 @@ function StockOverview({ symbol }) {
       return;
     }
 
-    let isMounted = true;
-    const controller = new AbortController();
+    let ignore = false;
 
     const fetchOverview = async () => {
       try {
         setLoading(true);
         setError("");
 
-        const response = await axios.get(
-          `${BASE_URL}/api/stocks/${encodeURIComponent(symbol)}/overview`,
-          { signal: controller.signal }
+        const response = await apiRequest(
+          `/api/stocks/${encodeURIComponent(symbol)}/overview`
         );
 
-        if (isMounted) {
-          setData(response.data);
+        if (!ignore) {
+          console.log("RAW OVERVIEW RESPONSE:", response);
+          const normalized = normalizeOverviewPayload(response, symbol);
+          console.log("NORMALIZED OVERVIEW:", normalized);
+          setData(normalized);
         }
       } catch (err) {
-        if (axios.isCancel?.(err) || err?.name === "CanceledError") return;
-        if (isMounted) {
-          setError("Failed to load stock overview.");
+        if (!ignore) {
+          console.error("Overview fetch failed:", err);
+          setError(err?.message || "Failed to load stock overview.");
         }
       } finally {
-        if (isMounted) {
+        if (!ignore) {
           setLoading(false);
         }
       }
@@ -146,19 +311,14 @@ function StockOverview({ symbol }) {
     fetchOverview();
 
     return () => {
-      isMounted = false;
-      controller.abort();
+      ignore = true;
     };
   }, [symbol]);
 
   const derived = useMemo(() => {
     if (!data) return null;
 
-    const quote = data.quote || {};
     const ratios = data.ratios || {};
-
-    const companyName = quote.name || data.symbol || symbol;
-    const displaySymbol = data.symbol || symbol;
 
     const strength = getStrengthLabel(ratios.roe);
     const leverage = getLeverageLabel(ratios.debt_to_equity);
@@ -171,17 +331,14 @@ function StockOverview({ symbol }) {
     const firePulse = getFirePulseInsight(strength, leverage, efficiency);
 
     return {
-      quote,
-      ratios,
-      companyName,
-      displaySymbol,
+      ...data,
       strength,
       leverage,
       efficiency,
       summaryConfidence,
       firePulse,
     };
-  }, [data, symbol]);
+  }, [data]);
 
   if (loading) {
     return <LoadingSpinner text="Loading stock overview..." />;
@@ -191,15 +348,21 @@ function StockOverview({ symbol }) {
     return <ErrorMessage message={error} />;
   }
 
-  if (!data || !derived) {
+  if (!derived) {
     return null;
   }
 
   const {
-    quote,
-    ratios,
     companyName,
-    displaySymbol,
+    symbol: displaySymbol,
+    exchange,
+    market,
+    currency,
+    sector,
+    industry,
+    market_cap,
+    price,
+    ratios,
     strength,
     leverage,
     efficiency,
@@ -213,35 +376,35 @@ function StockOverview({ symbol }) {
         <div className="overview-header-copy">
           <span className="section-kicker">Company Intelligence</span>
           <h2 className="overview-title">Stock Overview</h2>
-          <div className="overview-company-name">{companyName}</div>
-          <div className="overview-company-symbol">{displaySymbol}</div>
+          <div className="overview-company-name">{companyName || "N/A"}</div>
+          <div className="overview-company-symbol">{displaySymbol || symbol}</div>
 
           <div className="overview-header-chips">
-            <span className="overview-chip">{data.sector || "Sector N/A"}</span>
-            <span className="overview-chip">{quote.exchange || "Exchange N/A"}</span>
+            <span className="overview-chip">{sector || "Sector N/A"}</span>
             <span className="overview-chip">
-              {data.currency || quote.currency || "Currency N/A"}
+              {exchange || market || "Exchange N/A"}
             </span>
+            <span className="overview-chip">{currency || "Currency N/A"}</span>
           </div>
         </div>
 
         <div className="overview-header-side">
           <div className="overview-hero-stat">
             <span>Market Cap</span>
-            <strong>{formatMarketCap(data.market_cap ?? ratios.market_cap)}</strong>
+            <strong>{formatMarketCap(market_cap)}</strong>
           </div>
           <div className="overview-hero-stat">
             <span>Price</span>
             <strong>
-              {formatCurrency(quote.price, data.currency ?? quote.currency)}
+              {toNumber(price) !== null ? formatCurrency(price, currency) : "N/A"}
             </strong>
           </div>
         </div>
       </div>
 
       <div className="overview-metrics-grid premium-overview-metrics-grid">
-        <OverviewMetric label="Sector" value={data.sector || "N/A"} />
-        <OverviewMetric label="Industry" value={data.industry || "N/A"} wide />
+        <OverviewMetric label="Sector" value={sector || "N/A"} />
+        <OverviewMetric label="Industry" value={industry || "N/A"} wide />
         <OverviewMetric
           label="P/E Ratio"
           value={formatNumber(ratios.pe_ttm)}
@@ -330,17 +493,17 @@ function StockOverview({ symbol }) {
         </div>
 
         <p className="overview-summary-text">
-          <strong>{companyName}</strong> is a{" "}
-          <span className="summary-inline-label">{data.sector || "N/A"}</span>{" "}
+          <strong>{companyName || "This company"}</strong> is a{" "}
+          <span className="summary-inline-label">{sector || "N/A"}</span>{" "}
           sector company operating in the{" "}
-          <span className="summary-inline-label">{data.industry || "N/A"}</span>{" "}
+          <span className="summary-inline-label">{industry || "N/A"}</span>{" "}
           space. The business currently shows{" "}
           <span className={`summary-inline-signal ${strength.tone}`}>
             {strength.text}
           </span>{" "}
           profitability, with return on equity at{" "}
           <span className="summary-inline-value">
-            {ratios.roe ? `${formatNumber(ratios.roe)}%` : "N/A"}
+            {formatPercent(ratios.roe)}
           </span>
           . Balance-sheet leverage appears{" "}
           <span className={`summary-inline-signal ${leverage.tone}`}>
@@ -356,9 +519,7 @@ function StockOverview({ symbol }) {
           </span>
           , supported by a profit margin of{" "}
           <span className="summary-inline-value">
-            {ratios.profit_margin
-              ? `${formatNumber(ratios.profit_margin)}%`
-              : "N/A"}
+            {formatPercent(ratios.profit_margin)}
           </span>
           .
         </p>
@@ -368,14 +529,16 @@ function StockOverview({ symbol }) {
           className="overview-summary-toggle premium-overview-summary-toggle"
           onClick={() => setShowDetailedSummary((prev) => !prev)}
         >
-          {showDetailedSummary ? "Hide detailed analysis" : "Show detailed analysis"}
+          {showDetailedSummary
+            ? "Hide detailed analysis"
+            : "Show detailed analysis"}
         </button>
 
         {showDetailedSummary && (
           <div className="overview-summary-details premium-overview-summary-details">
             <div className="overview-summary-detail-card">
               <span>ROE</span>
-              <strong>{ratios.roe ? `${formatNumber(ratios.roe)}%` : "N/A"}</strong>
+              <strong>{formatPercent(ratios.roe)}</strong>
               <p>
                 Indicates how effectively shareholder capital is being used to
                 generate returns.
@@ -392,11 +555,7 @@ function StockOverview({ symbol }) {
 
             <div className="overview-summary-detail-card">
               <span>Profit Margin</span>
-              <strong>
-                {ratios.profit_margin
-                  ? `${formatNumber(ratios.profit_margin)}%`
-                  : "N/A"}
-              </strong>
+              <strong>{formatPercent(ratios.profit_margin)}</strong>
               <p>
                 Shows how much profit the company retains from revenue after costs.
               </p>

@@ -50,7 +50,7 @@ async function attachLivePrice(symbol, normalizedResult) {
     const quote = await getQuote(symbol);
     const latestPrice = Number(quote?.price);
 
-    if (!Number.isFinite(latestPrice)) return normalizedResult;
+    if (!Number.isFinite(latestPrice) || latestPrice === 0) return normalizedResult;
 
     const basePoints = Array.isArray(normalizedResult?.points)
       ? normalizedResult.points

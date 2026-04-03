@@ -1,30 +1,35 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
+const RAW_API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
+const API_BASE_URL = RAW_API_BASE_URL.replace(/\/+$/, "");
 
 async function apiRequest(endpoint, options = {}) {
   const token = localStorage.getItem("token");
   const isDemoSession =
     localStorage.getItem("finpulse_demo_session") === "true";
-  const url = `${API_BASE_URL}${endpoint}`;
+
+  const normalizedEndpoint = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
+  const url = `${API_BASE_URL}${normalizedEndpoint}`;
 
   try {
+    console.log("API BASE URL:", API_BASE_URL);
     console.log("API REQUEST URL:", url);
 
     const response = await fetch(url, {
       headers: {
         "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(options.headers || {}),
       },
       ...options,
     });
 
     const data = await response.json().catch(() => null);
 
-    console.log("API RESPONSE STATUS:", response.status, endpoint);
-    console.log("API RESPONSE DATA:", endpoint, data);
+    console.log("API RESPONSE STATUS:", response.status, normalizedEndpoint);
+    console.log("API RESPONSE DATA:", normalizedEndpoint, data);
 
     if (response.status === 401) {
       if (isDemoSession) {
-        console.warn("401 ignored in demo mode:", endpoint);
+        console.warn("401 ignored in demo mode:", normalizedEndpoint);
         return null;
       }
 
@@ -46,7 +51,7 @@ async function apiRequest(endpoint, options = {}) {
 
     return data;
   } catch (error) {
-    console.error("API ERROR:", endpoint, error);
+    console.error("API ERROR:", normalizedEndpoint, error);
     throw error;
   }
 }

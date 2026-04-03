@@ -85,7 +85,7 @@ function StockSummaryCard({ selectedSymbol }) {
               <div className="summary-metric premium-summary-metric ultra-summary-metric">
                 <span className="summary-metric-kicker">Current Price</span>
                 <strong className="summary-metric-value">
-                  {price !== null ? formatCurrency(price, currency) : "N/A"}
+                  {Number.isFinite(price) ? formatCurrency(price, currency) : "N/A"}
                 </strong>
               </div>
 
@@ -94,7 +94,7 @@ function StockSummaryCard({ selectedSymbol }) {
               >
                 <span className="summary-metric-kicker">Net Change</span>
                 <strong className="summary-metric-value">
-                  {change !== null ? formatCurrency(change, currency) : "N/A"}
+                  {Number.isFinite(change) ? formatCurrency(change, currency) : "N/A"}
                 </strong>
               </div>
 
@@ -103,7 +103,7 @@ function StockSummaryCard({ selectedSymbol }) {
               >
                 <span className="summary-metric-kicker">Change %</span>
                 <strong className="summary-metric-value">
-                  {formatPercentDisplay(changePercent)}
+                  {Number.isFinite(changePercent) ? formatPercentDisplay(changePercent) : "N/A"}
                 </strong>
               </div>
             </div>

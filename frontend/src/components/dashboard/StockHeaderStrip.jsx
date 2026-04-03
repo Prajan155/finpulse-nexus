@@ -129,7 +129,7 @@ function StockHeaderStrip({ selectedSymbol }) {
             <div className="stock-metric-card premium-stock-metric-card emphasis">
               <span className="stock-metric-label">Live Price</span>
               <span className="stock-metric-value">
-                {price !== null ? formatPrice(price) : "N/A"}
+                {Number.isFinite(price) ? formatPrice(price) : "N/A"}
               </span>
             </div>
 
@@ -138,7 +138,7 @@ function StockHeaderStrip({ selectedSymbol }) {
             >
               <span className="stock-metric-label">Net Change</span>
               <span className="stock-metric-value">
-                {formatSignedNumber(change)}
+                {Number.isFinite(change) ? formatSignedNumber(change) : "N/A"}
               </span>
             </div>
 
@@ -147,7 +147,7 @@ function StockHeaderStrip({ selectedSymbol }) {
             >
               <span className="stock-metric-label">Change %</span>
               <span className="stock-metric-value">
-                {formatSignedPercent(changePercent)}
+                {Number.isFinite(changePercent) ? formatSignedPercent(changePercent) : "N/A"}
               </span>
             </div>
 

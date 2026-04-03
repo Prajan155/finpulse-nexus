@@ -15,51 +15,55 @@ function cleanSymbol(symbol) {
   return String(symbol || "").trim().toUpperCase();
 }
 
-export const getQuote = safeCall((symbol) => {
+function buildSymbolPath(symbol, suffix) {
   const clean = cleanSymbol(symbol);
-  return apiRequest(`/api/stocks/${encodeURIComponent(clean)}/quote`);
+  if (!clean) {
+    throw new Error("Stock symbol is required");
+  }
+  return `/api/stocks/${encodeURIComponent(clean)}${suffix}`;
+}
+
+export const getQuote = safeCall((symbol) => {
+  return apiRequest(buildSymbolPath(symbol, "/quote"));
 }, "getQuote");
 
 export const getRecommendation = safeCall((symbol) => {
-  const clean = cleanSymbol(symbol);
-  return apiRequest(`/api/stocks/${encodeURIComponent(clean)}/recommendation`);
+  return apiRequest(buildSymbolPath(symbol, "/recommendation"));
 }, "getRecommendation");
 
 export const getRatios = safeCall((symbol) => {
-  const clean = cleanSymbol(symbol);
-  return apiRequest(`/api/stocks/${encodeURIComponent(clean)}/ratios`);
+  return apiRequest(buildSymbolPath(symbol, "/ratios"));
 }, "getRatios");
 
-export const searchSymbols = safeCall((query) =>
-  apiRequest(`/api/symbols/search?q=${encodeURIComponent(query || "")}`),
-  "searchSymbols"
-);
+export const searchSymbols = safeCall((query) => {
+  return apiRequest(`/api/symbols/search?q=${encodeURIComponent(query || "")}`);
+}, "searchSymbols");
 
 export const getHistory = safeCall((symbol, interval = "1d", range = "6mo") => {
-  const clean = cleanSymbol(symbol);
   return apiRequest(
-    `/api/stocks/${encodeURIComponent(clean)}/history?interval=${encodeURIComponent(
+    `${buildSymbolPath(symbol, "/history")}?interval=${encodeURIComponent(
       interval
     )}&range=${encodeURIComponent(range)}`
   );
 }, "getHistory");
 
-export const getRevenueExpenses = safeCall(
-  (symbol, frequency = "quarterly") => {
-    const clean = cleanSymbol(symbol);
-    return apiRequest(
-      `/api/stocks/${encodeURIComponent(
-        clean
-      )}/revenue-expenses?frequency=${encodeURIComponent(frequency)}`
-    );
-  },
-  "getRevenueExpenses"
-);
+export const getRevenueExpenses = safeCall((symbol, frequency = "quarterly") => {
+  return apiRequest(
+    `${buildSymbolPath(
+      symbol,
+      "/revenue-expenses"
+    )}?frequency=${encodeURIComponent(frequency)}`
+  );
+}, "getRevenueExpenses");
 
 export const getCorrelation = safeCall((tickers, range = "6mo") => {
   const cleaned = (tickers || [])
     .map((t) => cleanSymbol(t))
     .filter(Boolean);
+
+  if (cleaned.length < 2) {
+    throw new Error("At least 2 tickers are required");
+  }
 
   return apiRequest(
     `/api/correlation?tickers=${encodeURIComponent(
@@ -69,6 +73,5 @@ export const getCorrelation = safeCall((tickers, range = "6mo") => {
 }, "getCorrelation");
 
 export const getLongRangeForecast = safeCall((symbol) => {
-  const clean = cleanSymbol(symbol);
-  return apiRequest(`/api/stocks/${encodeURIComponent(clean)}/forecast/long-range`);
+  return apiRequest(buildSymbolPath(symbol, "/forecast/long-range"));
 }, "getLongRangeForecast");

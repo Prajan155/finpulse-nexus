@@ -16,11 +16,16 @@ function getMetricValue(data, keys = []) {
 
 function formatRatio(value) {
   if (value === null || value === undefined || value === "") return "N/A";
-
   const num = Number(value);
-  if (Number.isNaN(num)) return "N/A";
-
+  if (!Number.isFinite(num)) return "N/A";
   return num.toFixed(2);
+}
+
+function formatPercentRatio(value) {
+  if (value === null || value === undefined || value === "") return "N/A";
+  const num = Number(value);
+  if (!Number.isFinite(num)) return "N/A";
+  return `${num.toFixed(2)}%`;
 }
 
 function RatioCard({ label, value }) {
@@ -98,13 +103,13 @@ function RatiosPanel({ selectedSymbol }) {
             insight="Higher profitability indicates stronger business efficiency."
           >
             <div className="grid-span-4">
-              <RatioCard label="ROE" value={formatRatio(roeValue)} />
+              <RatioCard label="ROE" value={formatPercentRatio(roeValue)} />
             </div>
             <div className="grid-span-4">
-              <RatioCard label="ROA" value={formatRatio(roaValue)} />
+              <RatioCard label="ROA" value={formatPercentRatio(roaValue)} />
             </div>
             <div className="grid-span-4">
-              <RatioCard label="Margin" value={formatRatio(marginValue)} />
+              <RatioCard label="Margin" value={formatPercentRatio(marginValue)} />
             </div>
           </RatioGroup>
 
@@ -131,6 +136,5 @@ function RatiosPanel({ selectedSymbol }) {
     </SectionCard>
   );
 }
-
 
 export default memo(RatiosPanel);

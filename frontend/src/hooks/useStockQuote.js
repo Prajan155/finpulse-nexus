@@ -1,33 +1,27 @@
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { getQuote } from "../api/stocks";
 
+function toNumber(value) {
+  if (value === undefined || value === null || value === "") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 function normalizeQuote(data) {
-  const rawChange = data?.change;
-  const rawChangePercent = data?.changePercent;
-
-  const parsedChange =
-    rawChange !== undefined && rawChange !== null && !Number.isNaN(Number(rawChange))
-      ? Number(rawChange)
-      : null;
-
-  const parsedChangePercent =
-    rawChangePercent !== undefined &&
-    rawChangePercent !== null &&
-    !Number.isNaN(Number(rawChangePercent))
-      ? Number(rawChangePercent)
-      : null;
-
   return {
     ...data,
-    price:
-      data?.price !== undefined && data?.price !== null && !Number.isNaN(Number(data.price))
-        ? Number(data.price)
-        : null,
-    change: parsedChange,
-    changePercent:
-      parsedChangePercent !== null
-        ? Number(parsedChangePercent)
-        : null,
+    symbol: data?.symbol ?? null,
+    name: data?.name ?? null,
+    exchange: data?.exchange ?? null,
+    market: data?.market ?? null,
+    currency: data?.currency ?? null,
+    price: toNumber(data?.price ?? data?.current_price ?? data?.c),
+    change: toNumber(data?.change ?? data?.d),
+    changePercent: toNumber(
+      data?.changePercent ?? data?.change_percent ?? data?.dp
+    ),
+    marketState: data?.marketState ?? data?.market_state ?? null,
+    asOf: data?.asOf ?? data?.as_of ?? null,
   };
 }
 
@@ -39,12 +33,11 @@ export default function useStockQuote(symbol) {
   const [quote, setQuote] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [lastUpdated, setLastUpdated] = useState(null); // 🔥 NEW
+  const [lastUpdated, setLastUpdated] = useState(null);
 
   const safeSymbol = useMemo(() => (symbol || "").trim(), [symbol]);
   const cacheKey = useMemo(() => getQuoteCacheKey(safeSymbol), [safeSymbol]);
 
-  // 🔥 Load cached instantly
   useEffect(() => {
     if (!safeSymbol) return;
 
@@ -57,6 +50,7 @@ export default function useStockQuote(symbol) {
 
       if (normalized) {
         setQuote((prev) => prev || normalized);
+        setLastUpdated(normalized?.asOf || new Date().toISOString());
       }
     } catch {
       // ignore broken cache
@@ -65,7 +59,9 @@ export default function useStockQuote(symbol) {
 
   const fetchQuote = useCallback(async () => {
     if (!safeSymbol) {
+      setQuote(null);
       setError("");
+      setLastUpdated(null);
       return;
     }
 
@@ -76,50 +72,44 @@ export default function useStockQuote(symbol) {
       const data = await getQuote(safeSymbol);
       const normalized = normalizeQuote(data);
 
-      // 🔥 Cache
       try {
         localStorage.setItem(cacheKey, JSON.stringify(normalized));
-      } catch {}
+      } catch {
+        // ignore localStorage write failure
+      }
 
       console.log("QUOTE API RESPONSE:", data);
       console.log("NORMALIZED QUOTE:", normalized);
 
       setQuote(normalized);
-
-      // 🔥 NEW: update timestamp
-      setLastUpdated(new Date().toISOString());
-
+      setLastUpdated(normalized?.asOf || new Date().toISOString());
     } catch (err) {
       console.error("Failed to load quote:", err);
       setError(err?.message || "Failed to load quote");
-
-      // ❌ DO NOT clear quote → prevents flicker
     } finally {
       setLoading(false);
     }
   }, [safeSymbol, cacheKey]);
 
-  // initial fetch
   useEffect(() => {
     fetchQuote();
   }, [fetchQuote]);
 
-  // 🔥 auto refresh
   useEffect(() => {
     if (!safeSymbol) return undefined;
 
-    const interval = window.setInterval(() => {
+    const intervalId = window.setInterval(() => {
       fetchQuote();
     }, 15000);
 
-    return () => window.clearInterval(interval);
+    return () => window.clearInterval(intervalId);
   }, [safeSymbol, fetchQuote]);
 
   return {
     quote,
     loading,
     error,
-    lastUpdated, // 🔥 EXPOSED
+    lastUpdated,
     refetch: fetchQuote,
   };
 }
