@@ -55,6 +55,42 @@ All rights reserved. Please do not copy, redistribute, or build products from th
 
 ---
 
+---
+
+## 📸 Screenshots
+
+### Dashboard & Watchlist & Login page 
+![Dashboard]("C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182317.png"
+            "C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182350.png"
+            "C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182428.png"
+            "C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 175358.png"
+            "C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 175428.png"
+            "C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182114.png")
+
+### Financial Ratio Analysis
+![Financial Ratios]("C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182938.png"
+                    "C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182428.png")
+
+### Portfolio Management
+![Portfolio]("C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182649.png"
+             "C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182703.png"
+             "C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182719.png"
+             "C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182730.png"
+             "C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182744.png"
+             )
+
+### FirePulse AI Assistant
+![FirePulse]("C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182515.png")
+
+### Stock Comparison
+![Stock Comparison]("C:\Users\darkm\OneDrive\Pictures\Screenshot 2026-07-24 182911.png"
+                    "C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182925.png"
+                    "C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182938.png"
+                    "C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182955.png")
+
+### Price Forecasting
+![Forecast]("C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182350.png")
+
 ## 🏗️ Architecture
 
 FinPulse Nexus follows a three-tier architecture:
