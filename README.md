@@ -60,12 +60,11 @@ All rights reserved. Please do not copy, redistribute, or build products from th
 ## 📸 Screenshots
 
 ### Dashboard & Watchlist & Login page 
-![Dashboard]("C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182317.png"
-            "C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182350.png"
-            "C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182428.png"
-            "C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 175358.png"
-            "C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 175428.png"
-            "C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182114.png")
+![Dashboard]
+<img width="1894" height="902" alt="Screenshot 2026-07-24 175358" src="https://github.com/user-attachments/assets/bcce21a6-62d2-4677-bd17-fb37ee548311" />
+<img width="1903" height="905" alt="Screenshot 2026-07-24 175428" src="https://github.com/user-attachments/assets/3409fb99-24c1-42e4-bdc7-783c880945b0" />
+
+
 
 ### Financial Ratio Analysis
 ![Financial Ratios]("C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182938.png"
