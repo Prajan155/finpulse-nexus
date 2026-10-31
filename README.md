@@ -63,32 +63,47 @@ All rights reserved. Please do not copy, redistribute, or build products from th
 ![Dashboard]
 <img width="1894" height="902" alt="Screenshot 2026-07-24 175358" src="https://github.com/user-attachments/assets/bcce21a6-62d2-4677-bd17-fb37ee548311" />
 <img width="1903" height="905" alt="Screenshot 2026-07-24 175428" src="https://github.com/user-attachments/assets/3409fb99-24c1-42e4-bdc7-783c880945b0" />
-
+<img width="1756" height="882" alt="Screenshot 2026-07-24 182051" src="https://github.com/user-attachments/assets/ed4ca618-6eb5-4f91-ae82-c5d430ed16a0" />
+<img width="1897" height="908" alt="Screenshot 2026-07-24 182317" src="https://github.com/user-attachments/assets/c91c54d7-7fad-455b-882e-496868eef59c" />
+<img width="1696" height="577" alt="Screenshot 2026-07-24 182350" src="https://github.com/user-attachments/assets/2f7a4a61-0cf3-4b2a-88a9-94c5f58a34f8" />
 
 
 ### Financial Ratio Analysis
-![Financial Ratios]("C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182938.png"
-                    "C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182428.png")
+![Financial Ratios]
+<img width="1754" height="895" alt="Screenshot 2026-07-24 182428" src="https://github.com/user-attachments/assets/367ac878-d6d2-4265-b443-4af9b14612fd" />
+<img width="1637" height="739" alt="Screenshot 2026-07-24 182703" src="https://github.com/user-attachments/assets/32a3d706-728f-4973-a023-cee2b8071c7a" />
+<img width="1897" height="908" alt="Screenshot 2026-07-24 182317" src="https://github.com/user-attachments/assets/8fe8a276-4015-409d-b904-8283c92ea8ac" />
+
 
 ### Portfolio Management
-![Portfolio]("C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182649.png"
-             "C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182703.png"
-             "C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182719.png"
-             "C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182730.png"
-             "C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182744.png"
-             )
+![Portfolio]
+<img width="1642" height="587" alt="Screenshot 2026-07-24 182719" src="https://github.com/user-attachments/assets/278510f1-7cf5-4288-bc63-40373c323735" />
+<img width="1641" height="835" alt="Screenshot 2026-07-24 182730" src="https://github.com/user-attachments/assets/374ed4b7-44a7-46f2-b103-2838d3e9583c" />
+<img width="1635" height="613" alt="Screenshot 2026-07-24 182744" src="https://github.com/user-attachments/assets/606cc4f6-0fb8-4143-8806-b53f6891b5ff" />
+<img width="1625" height="554" alt="Screenshot 2026-07-24 182832" src="https://github.com/user-attachments/assets/6e2759a0-010b-4d68-8200-88b469fde691" />
+<img width="1663" height="843" alt="Screenshot 2026-07-24 182911" src="https://github.com/user-attachments/assets/93e7056e-0aed-4a02-8ffa-fe553464199f" />
+<img width="1650" height="845" alt="Screenshot 2026-07-24 182925" src="https://github.com/user-attachments/assets/a4b36d81-f416-4f69-9a1f-aca30b6a3b8b" />
+
 
 ### FirePulse AI Assistant
-![FirePulse]("C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182515.png")
+![FirePulse]
+<img width="1633" height="429" alt="Screenshot 2026-07-24 182515" src="https://github.com/user-attachments/assets/1bdfe60f-7523-4028-bd33-fa0c3258f43a" />
+<img width="1609" height="854" alt="Screenshot 2026-07-24 182938" src="https://github.com/user-attachments/assets/476ea9fe-281a-4be5-b1cb-1d8584097940" />
+
 
 ### Stock Comparison
-![Stock Comparison]("C:\Users\darkm\OneDrive\Pictures\Screenshot 2026-07-24 182911.png"
-                    "C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182925.png"
-                    "C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182938.png"
-                    "C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182955.png")
+![Stock Comparison]
+<img width="1663" height="843" alt="Screenshot 2026-07-24 182911" src="https://github.com/user-attachments/assets/113e014f-15de-4ac3-af36-7364e0c1d73b" />
+<img width="1650" height="845" alt="Screenshot 2026-07-24 182925" src="https://github.com/user-attachments/assets/f68bdbb0-29d7-40c3-b0f3-2d72932942f0" />
+<img width="1603" height="639" alt="Screenshot 2026-07-24 182955" src="https://github.com/user-attachments/assets/563c5cb4-cf74-4e4a-a340-29761fc74496" />
+
 
 ### Price Forecasting
-![Forecast]("C:\Users\darkm\OneDrive\Pictures\Screenshots\Screenshot 2026-07-24 182350.png")
+![Forecast]
+<img width="1603" height="639" alt="Screenshot 2026-07-24 182955" src="https://github.com/user-attachments/assets/6d36e200-3c8f-4d54-b8e7-d835cd586e13" />
+<img width="1696" height="577" alt="Screenshot 2026-07-24 182350" src="https://github.com/user-attachments/assets/00da3784-b3e8-4b31-8cbb-8d4a414b0072" />
+<img width="1897" height="908" alt="Screenshot 2026-07-24 182317" src="https://github.com/user-attachments/assets/bf3f6b86-4bb6-4a71-a64d-e0160de0d774" />
+
 
 ## 🏗️ Architecture
 
