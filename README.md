@@ -7,6 +7,7 @@
 A prototype full-stack platform that unifies real-time streamed market data, fundamental analysis, portfolio tracking, ARIMA forecasting, and a RAG-powered AI assistant (**FirePulse**) for Indian and US equity markets.
 
 ![Status](https://img.shields.io/badge/Status-Prototype-orange)
+![License](https://img.shields.io/badge/License-All%20Rights%20Reserved-red)
 ![React](https://img.shields.io/badge/React-18.2-61DAFB?logo=react&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-5.0-646CFF?logo=vite&logoColor=white)
 ![Tailwind](https://img.shields.io/badge/Tailwind-3.4-06B6D4?logo=tailwindcss&logoColor=white)
@@ -27,6 +28,14 @@ Retail investors usually juggle half a dozen tools to research a single stock: o
 **FinPulse Nexus** brings all of this into one interface and adds an AI layer that turns data into insight. This repository contains a working **prototype** that demonstrates the core idea.
 
 > ⚠️ **Disclaimer:** FinPulse Nexus is a prototype and an analytical aid, not regulated financial advice. AI outputs and forecasts are statistical or generative estimates and may deviate materially from actual market outcomes. The platform does **not** support live trade execution.
+
+---
+
+## 🚫 Project Status
+
+This project is **not planned for public launch or deployment**. It is a prototype built to demonstrate the idea and the engineering behind it, and it is shared here for viewing and learning purposes only. It is not a live service, and no hosted version will be offered.
+
+All rights reserved. Please do not copy, redistribute, or build products from this code or its concepts without written permission.
 
 ---
 
@@ -203,8 +212,8 @@ npm run dev
 
 | Method | Endpoint | Description | Auth |
 |---|---|---|---|
-| POST | `/auth/register` | Create a new account | ❌ |
-| POST | `/auth/login` | Log in and receive tokens | ❌ |
+| POST | `/auth/register` | Create a new account | ✅ |
+| POST | `/auth/login` | Log in and receive tokens | ✅ |
 | POST | `/auth/refresh` | Refresh the access token | Refresh token |
 | GET | `/stocks/search?q={query}` | Search by name or ticker | ✅ |
 | GET | `/stocks/{ticker}/quote` | Real-time quote | ✅ |
@@ -324,4 +333,4 @@ Load tested with Locust (10–500 concurrent users):
 
 ## 📄 License
 
-Add your preferred license here (e.g., MIT) and include a `LICENSE` file.
+Copyright © 2026 S Prajan. All rights reserved. See the [LICENSE](LICENSE) file for details.
